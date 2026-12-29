@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -49,7 +49,7 @@ function getNowTimestamp(): string {
   });
 }
 
-export function FindingDetailDrawer({
+export const FindingDetailDrawer = memo(function FindingDetailDrawer({
   finding,
   onClose,
   onRunRetest,
@@ -78,17 +78,7 @@ export function FindingDetailDrawer({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [finding, onClose]);
 
-  if (!finding) return null;
-
-  const isPatched = finding.status === 'Fixed';
-  const activeResponse = isPatched
-    ? finding.traffic.patchedResponse
-    : finding.traffic.vulnerableResponse;
-  const activeStatusLine = isPatched
-    ? finding.traffic.patchedStatus
-    : finding.traffic.vulnerableStatus;
-
-  const handleReplay = () => {
+  const handleReplay = useCallback(() => {
     if (isReplaying) return;
     setIsReplaying(true);
     window.setTimeout(() => {
@@ -96,9 +86,9 @@ export function FindingDetailDrawer({
       setReplayCount((c) => c + 1);
       setLastReplayAt(getNowTimestamp());
     }, 550);
-  };
+  }, [isReplaying]);
 
-  const handleCopy = async (key: string, text: string) => {
+  const handleCopy = useCallback(async (key: string, text: string) => {
     try {
       await navigator.clipboard.writeText(text);
       setCopiedKey(key);
@@ -108,7 +98,30 @@ export function FindingDetailDrawer({
     } catch {
       setCopiedKey(null);
     }
-  };
+  }, []);
+
+  const handleRetestClick = useCallback(() => {
+    if (!finding) return;
+    onRunRetest(finding.id);
+  }, [finding, onRunRetest]);
+
+  const handleStatusClick = useCallback(
+    (statusOption: FindingStatus) => {
+      if (!finding) return;
+      onUpdateStatus(finding.id, statusOption);
+    },
+    [finding, onUpdateStatus],
+  );
+
+  if (!finding) return null;
+
+  const isPatched = finding.status === 'Fixed';
+  const activeResponse = isPatched
+    ? finding.traffic.patchedResponse
+    : finding.traffic.vulnerableResponse;
+  const activeStatusLine = isPatched
+    ? finding.traffic.patchedStatus
+    : finding.traffic.vulnerableStatus;
 
   return (
     <div
@@ -351,7 +364,7 @@ export function FindingDetailDrawer({
 
               <button
                 type="button"
-                onClick={() => onRunRetest(finding.id)}
+                onClick={handleRetestClick}
                 disabled={isRetesting}
                 className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-emerald-500/55 bg-scope-in-soft/50 px-4 text-xs font-semibold text-scope-in-text transition-all duration-200 hover:bg-scope-in-soft/80 hover:shadow-md hover:shadow-emerald-500/20 disabled:opacity-60 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
               >
@@ -370,7 +383,7 @@ export function FindingDetailDrawer({
                         <button
                           key={statusOption}
                           type="button"
-                          onClick={() => onUpdateStatus(finding.id, statusOption)}
+                          onClick={() => handleStatusClick(statusOption)}
                           className={[
                             'rounded px-2.5 py-1 text-[11px] font-medium border transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai',
                             active
@@ -421,4 +434,4 @@ export function FindingDetailDrawer({
       </div>
     </div>
   );
-}
+});

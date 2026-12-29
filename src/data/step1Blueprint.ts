@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import type { NavItem } from '@/src/types/navigation';
 
-export const ARTEX_NAV_ITEMS: NavItem[] = [
+export const SSociety_NAV_ITEMS: NavItem[] = [
   {
     id: 'overview',
     label: 'Overview',
@@ -176,7 +176,7 @@ export interface TreeEntry {
 }
 
 export const NEXTJS_FOLDER_TREE: TreeEntry[] = [
-  { path: 'artex-dashboard/', type: 'dir', depth: 0, note: 'Rădăcina proiectului Next.js (App Router)' },
+  { path: 'ssociety-dashboard/', type: 'dir', depth: 0, note: 'Rădăcina proiectului Next.js (App Router)' },
   { path: 'src/', type: 'dir', depth: 1, note: 'Cod sursă izolat' },
   { path: 'app/', type: 'dir', depth: 2, note: 'Rute App Router & layout-uri server-first' },
   { path: 'layout.tsx', type: 'file', depth: 3, note: 'Shell global (Dark Mode, fonturi, Sidebar + Header)' },
@@ -200,7 +200,7 @@ export const NEXTJS_FOLDER_TREE: TreeEntry[] = [
   { path: 'features/', type: 'dir', depth: 2, note: 'Module izolate per domeniu (pas cu pas)' },
   { path: 'lib/', type: 'dir', depth: 2, note: 'Utilitare (cn, formatters, clienți API)' },
   { path: 'types/', type: 'dir', depth: 2, note: 'Tipuri TypeScript pentru rute și telemetrie' },
-  { path: 'tailwind.config.ts', type: 'file', depth: 1, note: 'Configurația semantică Dark Mode ARTEX' },
+  { path: 'tailwind.config.ts', type: 'file', depth: 1, note: 'Configurația semantică Dark Mode SSociety' },
   { path: 'tsconfig.json', type: 'file', depth: 1, note: 'Path alias @/* și strict TypeScript' },
 ];
 
@@ -236,7 +236,7 @@ const config: Config = {
           secondary: '#94A3B8',       // slate-400
           muted: '#64748B',           // slate-500
         },
-        // Semantic ARTEX security palette
+        // Semantic SSociety security palette
         scope: {
           in: '#10B981',              // emerald-500 (success / in-scope)
           'in-text': '#34D399',       // emerald-400 (AA contrast text)
@@ -284,7 +284,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'ARTEX — Autonomous Penetration Testing',
+  title: 'SSociety — Autonomous Penetration Testing',
   description: 'Dashboard operațional pentru testare de penetrare autonomă și guvernanță AI.',
 };
 
@@ -307,7 +307,7 @@ export const SIDEBAR_SNIPPET = `// src/components/layout/Sidebar.tsx ('use clien
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Shield } from 'lucide-react';
-import { ARTEX_NAV_ITEMS } from '@/types/navigation';
+import { SSociety_NAV_ITEMS } from '@/types/navigation';
 
 interface SidebarProps {
   collapsed: boolean;
@@ -319,7 +319,7 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
 
   return (
     <aside
-      aria-label="Navigație principală ARTEX"
+      aria-label="Navigație principală SSociety"
       className={\`flex h-screen flex-col border-r border-border-subtle bg-surface transition-[width] duration-200 \${
         collapsed ? 'w-[72px]' : 'w-64'
       }\`}
@@ -329,7 +329,7 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
           <Shield className="h-5 w-5 shrink-0 text-accent-ai-text" strokeWidth={2} />
           {!collapsed && (
             <span className="font-display text-base font-bold tracking-tight whitespace-nowrap">
-              ARTEX
+              SSociety
             </span>
           )}
         </Link>
@@ -345,7 +345,7 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-        {ARTEX_NAV_ITEMS.map((item) => {
+        {SSociety_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = pathname === item.path;
           return (
@@ -413,7 +413,7 @@ export function Header({
           <Menu className="h-4 w-4" />
         </button>
         <div className="flex items-center gap-2 text-sm whitespace-nowrap truncate">
-          <span className="text-ink-muted">ARTEX</span>
+          <span className="text-ink-muted">SSociety</span>
           <span className="text-ink-muted" aria-hidden="true">/</span>
           <span className="font-display font-semibold text-ink-primary truncate">{routeTitle}</span>
         </div>

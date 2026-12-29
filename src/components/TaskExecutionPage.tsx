@@ -1,19 +1,19 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowRight,
   Brain,
-  Check,
   CheckCircle2,
   Circle,
   Clock,
-  Copy,
   Info,
   Pause,
   Play,
   Terminal,
   Zap,
 } from 'lucide-react';
+import { WorkerLogList } from '@/src/components/WorkerLogList';
+import { ErrorBoundary } from '@/src/components/ui/ErrorBoundary';
+import { useRealtimeStream } from '@/src/hooks/useRealtimeStream';
 import { MOCK_EXECUTION_TASKS } from '@/src/lib/mock-data';
 import type {
   CommandProtocol,
@@ -45,7 +45,11 @@ const STEP_STATUS_META: Record<
 
 type LogFilter = 'all' | CommandProtocol;
 
-export function TaskExecutionPage() {
+interface TaskExecutionPageProps {
+  externalLogTrigger?: number;
+}
+
+export function TaskExecutionPage({ externalLogTrigger = 0 }: TaskExecutionPageProps) {
   const [selectedTaskId, setSelectedTaskId] = useState<string>(MOCK_EXECUTION_TASKS[0].id);
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [turboMode, setTurboMode] = useState<boolean>(false);
@@ -55,15 +59,25 @@ export function TaskExecutionPage() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [liveLogsByTask, setLiveLogsByTask] = useState<Record<string, WorkerCommandLog[]>>({});
   const [streamKey, setStreamKey] = useState<number>(0);
+  const lastExternalTriggerRef = useRef<number>(0);
 
   const task: ExecutionTask = useMemo(
     () => MOCK_EXECUTION_TASKS.find((item) => item.id === selectedTaskId) ?? MOCK_EXECUTION_TASKS[0],
     [selectedTaskId],
   );
 
+  // Explicit mock fallback via simulateNetworkDelay(800); set useMock: false to connect to /api/sse
+  const { data: streamedLogs, isLoading: isLogsLoading } = useRealtimeStream<WorkerCommandLog>({
+    useMock: true,
+    mockData: task.logs,
+    endpoint: `/api/sse?taskId=${task.id}`,
+    delayMs: 800,
+    enabled: true,
+  });
+
   const allTaskLogs = useMemo(
-    () => [...task.logs, ...(liveLogsByTask[task.id] ?? [])],
-    [task.logs, task.id, liveLogsByTask],
+    () => [...streamedLogs, ...(liveLogsByTask[task.id] ?? [])],
+    [streamedLogs, task.id, liveLogsByTask],
   );
 
   const provenCount = task.steps.filter((s) => s.status === 'proven').length;
@@ -77,44 +91,62 @@ export function TaskExecutionPage() {
     });
   }, [allTaskLogs, selectedStepId, logFilter]);
 
-  const handleSimulateLiveLog = () => {
-    const seq = (liveLogsByTask[task.id]?.length ?? 0) + 1;
+  const handleSimulateLiveLog = useCallback(() => {
     const now = new Date().toLocaleTimeString('ro-RO', {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
       hour12: false,
     });
-    const newEntry: WorkerCommandLog = {
-      id: `LIVE-${task.id}-${seq}`,
-      stepId: task.steps.find((s) => s.status === 'in-progress')?.id ?? task.steps[0].id,
-      timestamp: now,
-      protocol: seq % 2 === 1 ? 'bash' : 'http',
-      command:
-        seq % 2 === 1
-          ? `curl -sS -o /dev/null -w "%{http_code} %{time_total}s" -x http://127.0.0.1:8088 "https://${task.target}?filter=status:open'%20AND%201=2--"`
-          : `GET /v2/orders?filter=status:open%20ORDER%20BY%20id HTTP/1.1\nHost: api.corp.internal\nX-ARTEX-Probe: live-${seq}`,
-      meta: 'Live Stream · Recording Proxy',
-      exitOrStatus: seq % 2 === 1 ? '200 OK · 94ms' : '200 OK · 108ms',
-      untrustedOutput:
-        seq % 2 === 1
-          ? `[probe-${seq}] status=200 elapsed=0.094s diff_bytes=-142\n[sandbox] egress=allowlist_verified hash=sha256:9f3c${seq}e81a`
-          : `HTTP/1.1 200 OK\nX-Query-Cache: MISS\n{"items":[{"id":"ORD-8821","status":"open"}],"delta":0}`,
-    };
-    setLiveLogsByTask((prev) => ({
-      ...prev,
-      [task.id]: [...(prev[task.id] ?? []), newEntry],
-    }));
+    setLiveLogsByTask((prev) => {
+      const existing = prev[task.id] ?? [];
+      const seq = existing.length + 1;
+      const newEntry: WorkerCommandLog = {
+        id: `LIVE-${task.id}-${seq}`,
+        stepId: task.steps.find((s) => s.status === 'in-progress')?.id ?? task.steps[0].id,
+        timestamp: now,
+        protocol: seq % 2 === 1 ? 'bash' : 'http',
+        command:
+          seq % 2 === 1
+            ? `curl -sS -o /dev/null -w "%{http_code} %{time_total}s" -x http://127.0.0.1:8088 "https://${task.target}?filter=status:open'%20AND%201=2--"`
+            : `GET /v2/orders?filter=status:open%20ORDER%20BY%20id HTTP/1.1\nHost: api.corp.internal\nX-SSociety-Probe: live-${seq}`,
+        meta: 'Live Stream · Recording Proxy',
+        exitOrStatus: seq % 2 === 1 ? '200 OK · 94ms' : '200 OK · 108ms',
+        untrustedOutput:
+          seq % 2 === 1
+            ? `[probe-${seq}] status=200 elapsed=0.094s diff_bytes=-142\n[sandbox] egress=allowlist_verified hash=sha256:9f3c${seq}e81a`
+            : `HTTP/1.1 200 OK\nX-Query-Cache: MISS\n{"items":[{"id":"ORD-8821","status":"open"}],"delta":0}`,
+      };
+      return {
+        ...prev,
+        [task.id]: [...existing, newEntry],
+      };
+    });
     setStreamKey((k) => k + 1);
-  };
+  }, [task]);
 
-  const handleSelectTask = (taskId: string) => {
+  useEffect(() => {
+    if (externalLogTrigger > lastExternalTriggerRef.current) {
+      lastExternalTriggerRef.current = externalLogTrigger;
+      setIsPaused(false);
+      setSelectedStepId(null);
+      setLogFilter('all');
+      handleSimulateLiveLog();
+    }
+  }, [externalLogTrigger, handleSimulateLiveLog]);
+
+  const handleSelectTask = useCallback((taskId: string) => {
     setSelectedTaskId(taskId);
     setSelectedStepId(null);
     setLogFilter('all');
-  };
+  }, []);
 
-  const handleCopy = async (id: string, text: string) => {
+  const handleResetLogFilters = useCallback(() => {
+    setSelectedStepId(null);
+    setLogFilter('all');
+  }, []);
+
+  const handleCopy = useCallback(async (id: string, text: string) => {
     try {
       await navigator.clipboard.writeText(text);
       setCopiedId(id);
@@ -124,7 +156,7 @@ export function TaskExecutionPage() {
     } catch {
       setCopiedId(null);
     }
-  };
+  }, []);
 
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-5 px-4 py-6 md:px-8 md:py-8">
@@ -469,129 +501,20 @@ export function TaskExecutionPage() {
             </div>
           </div>
 
-          {/* Terminal stream */}
-          <div className="flex-1 space-y-5 overflow-y-auto bg-canvas p-4 md:p-5 max-h-[680px]">
-            {visibleLogs.length === 0 ? (
-              <div className="flex h-48 flex-col items-center justify-center gap-2 text-center">
-                <p className="text-sm font-medium text-ink-primary">
-                  Nicio comandă executată pentru filtrul curent
-                </p>
-                <p className="text-xs text-ink-muted">
-                  Selectează un pas cu status Proven / In Progress sau resetează filtrul.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedStepId(null);
-                    setLogFilter('all');
-                  }}
-                  className="mt-1 rounded-md border border-border-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink-primary hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
-                >
-                  Arată toate comenzile
-                </button>
-              </div>
-            ) : (
-              visibleLogs.map((log, logIdx) => {
-                const commandLines = log.command.split('\n');
-                const outputLines = log.untrustedOutput.split('\n');
-                const baseDelay = Math.min(logIdx * 70, 280);
-
-                return (
-                  <article
-                    key={`${log.id}-${log.id.startsWith('LIVE-') ? streamKey : selectedTaskId}-${selectedStepId ?? 'all'}-${logFilter}`}
-                    style={{ animationDelay: `${baseDelay}ms` }}
-                    className="animate-terminal-line space-y-2.5 rounded-lg border border-slate-700/50 bg-slate-900/75 p-4 transition-all duration-300 ease-out hover:border-slate-600/70"
-                  >
-                    {/* Trusted system command header */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <div className="flex flex-wrap items-center gap-2 text-ink-muted">
-                        <span className="font-mono font-semibold text-accent-ai-text">
-                          {log.protocol.toUpperCase()}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono text-ink-secondary">{log.stepId}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{log.meta}</span>
-                      </div>
-
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span className="font-mono tabular-nums text-ink-secondary">
-                          {log.exitOrStatus}
-                        </span>
-                        <span className="font-mono tabular-nums text-ink-muted">
-                          {log.timestamp}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(log.id, log.command)}
-                          aria-label={`Copiază comanda ${log.id}`}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
-                        >
-                          {copiedId === log.id ? (
-                            <Check className="h-3.5 w-3.5 text-scope-in-text" />
-                          ) : (
-                            <Copy className="h-3.5 w-3.5" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Command block with staggered line-by-line fade-in */}
-                    <div className="overflow-x-auto rounded-md border border-border-subtle bg-surface-elevated px-3.5 py-2.5 font-mono text-[12px] leading-relaxed text-ink-primary">
-                      {commandLines.map((line, idx) => (
-                        <div
-                          key={`${log.id}-cmd-${idx}`}
-                          style={{ animationDelay: `${baseDelay + 40 + idx * 55}ms` }}
-                          className="animate-terminal-line whitespace-pre"
-                        >
-                          {line}
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Distinct UNTRUSTED_OUTPUT isolation frame with staggered lines */}
-                    <div
-                      className="overflow-hidden rounded-md border border-yellow-500/55 bg-approval-soft/20 shadow-md shadow-yellow-500/10"
-                      role="region"
-                      aria-label="Date brute nevalidate din țintă"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-approval-pending/35 bg-approval-soft/45 px-3 py-1.5">
-                        <div className="flex items-center gap-1.5">
-                          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-approval-text" />
-                          <span className="font-mono text-[11px] font-semibold tracking-wide text-approval-text">
-                            UNTRUSTED_OUTPUT
-                          </span>
-                        </div>
-                        <span className="text-[11px] text-approval-text/85">
-                          Date brute din țintă · nu reprezintă instrucțiuni de sistem
-                        </span>
-                      </div>
-
-                      <div className="overflow-x-auto px-3.5 py-2.5 font-mono text-[12px] leading-relaxed text-ink-primary/95">
-                        {outputLines.map((line, idx) => (
-                          <div
-                            key={`${log.id}-out-${idx}`}
-                            style={{
-                              animationDelay: `${baseDelay + 110 + idx * 65}ms`,
-                            }}
-                            className="animate-terminal-line whitespace-pre"
-                          >
-                            {line}
-                          </div>
-                        ))}
-                      </div>
-
-                      {log.truncatedNote && (
-                        <div className="border-t border-approval-pending/30 px-3 py-1.5 text-[11px] text-approval-text">
-                          {log.truncatedNote}
-                        </div>
-                      )}
-                    </div>
-                  </article>
-                );
-              })
-            )}
-          </div>
+          {/* Memoized Terminal Stream wrapped in ErrorBoundary */}
+          <ErrorBoundary moduleName="Worker Console">
+            <WorkerLogList
+              logs={visibleLogs}
+              isLoading={isLogsLoading}
+              copiedId={copiedId}
+              streamKey={streamKey}
+              selectedTaskId={selectedTaskId}
+              selectedStepId={selectedStepId}
+              logFilter={logFilter}
+              onCopy={handleCopy}
+              onResetFilters={handleResetLogFilters}
+            />
+          </ErrorBoundary>
         </section>
       </div>
     </div>

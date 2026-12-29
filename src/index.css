@@ -7,7 +7,7 @@
   --font-sans: "Public Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* ARTEX Dark Mode Surface Hierarchy (slate-950 base, <=12% step delta) */
+  /* SSociety Dark Mode Surface Hierarchy (slate-950 base, <=12% step delta) */
   --color-canvas: #020617;          /* slate-950: dominant app viewport */
   --color-surface: #0b1120;         /* primary structural panels, sidebar, header */
   --color-surface-elevated: #0f172a;/* slate-900: popovers, code blocks, active surfaces */
@@ -83,7 +83,7 @@
 }
 
 /* Smooth compositor-only UI transitions */
-@keyframes artexPanelEnter {
+@keyframes ssocietyPanelEnter {
   from {
     opacity: 0;
     transform: translateY(6px) scale(0.99);
@@ -94,7 +94,7 @@
   }
 }
 
-@keyframes artexFadeIn {
+@keyframes ssocietyFadeIn {
   from {
     opacity: 0;
   }
@@ -104,14 +104,14 @@
 }
 
 .animate-panel-enter {
-  animation: artexPanelEnter 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: ssocietyPanelEnter 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .animate-fade-in {
-  animation: artexFadeIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: ssocietyFadeIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@keyframes artexSlideInRight {
+@keyframes ssocietySlideInRight {
   from {
     opacity: 0.9;
     transform: translateX(100%);
@@ -123,10 +123,10 @@
 }
 
 .animate-slide-in-right {
-  animation: artexSlideInRight 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: ssocietySlideInRight 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-@keyframes artexTerminalLine {
+@keyframes ssocietyTerminalLine {
   from {
     opacity: 0;
     transform: translateY(4px);
@@ -138,17 +138,17 @@
 }
 
 .animate-terminal-line {
-  animation: artexTerminalLine 300ms ease-out both;
+  animation: ssocietyTerminalLine 300ms ease-out both;
 }
 
-@keyframes artexDashFlow {
+@keyframes ssocietyDashFlow {
   to {
     stroke-dashoffset: -36;
   }
 }
 
 .animate-anchor-flow {
-  animation: artexDashFlow 1.8s linear infinite;
+  animation: ssocietyDashFlow 1.8s linear infinite;
 }
 
 .hud-inscope-ring {

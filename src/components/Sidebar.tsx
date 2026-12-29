@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Shield, X } from 'lucide-react';
-import { ARTEX_NAV_ITEMS } from '@/src/data/step1Blueprint';
+import { SSociety_NAV_ITEMS } from '@/src/data/step1Blueprint';
 import type { NavGroup, RouteId } from '@/src/types/navigation';
 
 interface SidebarProps {
@@ -41,7 +41,7 @@ export function Sidebar({
 
       {/* Desktop + Mobile drawer aside */}
       <aside
-        aria-label="Navigație principală ARTEX"
+        aria-label="Navigație principală SSociety"
         className={[
           'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-slate-700/50 bg-slate-900/80 backdrop-blur-md transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] lg:static lg:z-auto lg:translate-x-0',
           mobileOpen ? 'translate-x-0 w-64' : '-translate-x-full w-64',
@@ -67,7 +67,7 @@ export function Sidebar({
                 collapsed ? 'lg:hidden' : '',
               ].join(' ')}
             >
-              ARTEX
+              SSociety
             </span>
           </button>
 
@@ -99,7 +99,7 @@ export function Sidebar({
         {/* Navigation groups */}
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
           {NAV_GROUPS.map((group) => {
-            const items = ARTEX_NAV_ITEMS.filter((item) => item.group === group);
+            const items = SSociety_NAV_ITEMS.filter((item) => item.group === group);
             return (
               <div key={group} className="space-y-1">
                 <div
@@ -191,9 +191,9 @@ export function Sidebar({
           ].join(' ')}
         >
           <p className="font-medium text-ink-secondary whitespace-nowrap truncate">
-            Security Console
+            SSociety Security Console
           </p>
-          <p className="mt-0.5 whitespace-nowrap truncate">Pasul 1 · Layout &amp; Theme</p>
+          <p className="mt-0.5 whitespace-nowrap truncate">SSociety Team</p>
         </div>
       </aside>
     </>

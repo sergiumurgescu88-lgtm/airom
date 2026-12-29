@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Activity, AlertTriangle, Cpu, Menu, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Activity, AlertTriangle, Cpu, Menu, Search, ShieldAlert, ShieldCheck } from 'lucide-react';
 import type { NavItem, SystemTelemetry } from '@/src/types/navigation';
 
 type StatusPanel = 'sandbox' | 'proxy' | 'budget' | null;
@@ -10,6 +10,7 @@ interface HeaderProps {
   onUpdateBudgetLimit: (nextLimit: number) => void;
   onToggleProxy: () => void;
   onOpenMobileMenu: () => void;
+  onOpenCommandPalette: () => void;
 }
 
 export function Header({
@@ -18,6 +19,7 @@ export function Header({
   onUpdateBudgetLimit,
   onToggleProxy,
   onOpenMobileMenu,
+  onOpenCommandPalette,
 }: HeaderProps) {
   const [openPanel, setOpenPanel] = useState<StatusPanel>(null);
   const panelContainerRef = useRef<HTMLDivElement>(null);
@@ -76,7 +78,7 @@ export function Header({
         </button>
 
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-sm whitespace-nowrap">
-          <span className="hidden text-ink-muted sm:inline">ARTEX</span>
+          <span className="hidden text-ink-muted sm:inline">SSociety</span>
           <span className="hidden text-ink-muted sm:inline" aria-hidden="true">
             /
           </span>
@@ -84,6 +86,19 @@ export function Header({
             {currentItem.label}
           </span>
         </nav>
+
+        <button
+          type="button"
+          onClick={onOpenCommandPalette}
+          aria-label="Deschide Command Palette (Ctrl+K sau Cmd+K)"
+          className="ml-1 inline-flex h-8 shrink-0 items-center gap-2 rounded-md border border-slate-700/60 bg-slate-950/60 px-2.5 text-xs text-ink-muted transition-all duration-200 hover:border-blue-500/40 hover:bg-slate-800/70 hover:text-ink-primary hover:shadow-md hover:shadow-blue-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai sm:ml-2"
+        >
+          <Search className="h-3.5 w-3.5 shrink-0" />
+          <span className="hidden md:inline whitespace-nowrap">Comenzi...</span>
+          <kbd className="hidden rounded border border-slate-700/70 bg-slate-900/90 px-1.5 py-0.5 font-mono text-[10px] font-medium text-ink-secondary sm:inline-block">
+            ⌘K
+          </kbd>
+        </button>
       </div>
 
       {/* Right zone: 3 requested real-time status indicators (unboxed, hairline separated) */}

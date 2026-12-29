@@ -65,7 +65,7 @@ export const ASSET_GRAPH_NODES: GraphNodeRecord[] = [
       layer: 'Root Domain',
       scope: 'in-scope',
       subtitle: 'CIDR 10.24.0.0/16',
-      details: 'Domeniul rădăcină principal inclus în allowlist-ul sandbox-ului ARTEX.',
+      details: 'Domeniul rădăcină principal inclus în allowlist-ul sandbox-ului SSociety.',
     },
   },
   {

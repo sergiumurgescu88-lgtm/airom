@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { ArrowLeftRight, GitBranch, Layers, Link2, Map as MapIcon, RotateCcw, X } from 'lucide-react';
 import {
   MOCK_ANCHOR_LINKS as ANCHOR_LINKS,
@@ -45,7 +45,7 @@ function getScopeStyle(scope: ScopeState) {
       };
 }
 
-export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
+export const DualGraphPage = memo(function DualGraphPage({ onNavigate }: DualGraphPageProps) {
   const [activeTab, setActiveTab] = useState<GraphTab>('asset');
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all');
   const [showAnchors, setShowAnchors] = useState<boolean>(true);
@@ -108,17 +108,41 @@ export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
     );
   }, [activeTab, selectedNode]);
 
-  const isNodeVisible = (node: GraphNodeRecord) =>
-    scopeFilter === 'all' || node.data.scope === scopeFilter;
+  const isNodeVisible = useCallback(
+    (node: GraphNodeRecord) => scopeFilter === 'all' || node.data.scope === scopeFilter,
+    [scopeFilter],
+  );
 
-  const handleSwitchTab = (tab: GraphTab, nextFocusNodeId?: string) => {
+  const handleSwitchTab = useCallback((tab: GraphTab, nextFocusNodeId?: string) => {
     setActiveTab(tab);
     if (nextFocusNodeId) {
       setSelectedNodeId(nextFocusNodeId);
     } else {
       setSelectedNodeId(tab === 'asset' ? 'ep-orders' : 'find-sqli');
     }
-  };
+  }, []);
+
+  const handleSelectNode = useCallback((nodeId: string) => {
+    setSelectedNodeId(nodeId);
+  }, []);
+
+  const handleResetGraph = useCallback(() => {
+    setScopeFilter('all');
+    setShowAnchors(true);
+    setSelectedNodeId(activeTab === 'asset' ? 'ep-orders' : 'find-sqli');
+  }, [activeTab]);
+
+  const handleToggleAnchors = useCallback(() => {
+    setShowAnchors((prev) => !prev);
+  }, []);
+
+  const handleToggleMinimap = useCallback(() => {
+    setShowMinimap((prev) => !prev);
+  }, []);
+
+  const handleOpenLinkedTask = useCallback(() => {
+    onNavigate('agents');
+  }, [onNavigate]);
 
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-6 px-4 py-6 md:px-8 md:py-8">
@@ -141,7 +165,7 @@ export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
         {/* Main 2-tab switcher: Asset Graph | Exploration Graph */}
         <div
           role="tablist"
-          aria-label="Tip graf ARTEX"
+          aria-label="Tip graf SSociety"
           className="flex items-center gap-1 rounded-lg border border-border-subtle bg-surface p-1 shrink-0 self-start lg:self-auto"
         >
           <button
@@ -219,7 +243,7 @@ export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
             {/* Anchors toggle */}
             <button
               type="button"
-              onClick={() => setShowAnchors((prev) => !prev)}
+              onClick={handleToggleAnchors}
               aria-pressed={showAnchors}
               className={[
                 'inline-flex h-8 items-center gap-2 rounded-md border px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai',
@@ -251,11 +275,7 @@ export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
             </span>
             <button
               type="button"
-              onClick={() => {
-                setScopeFilter('all');
-                setShowAnchors(true);
-                setSelectedNodeId(activeTab === 'asset' ? 'ep-orders' : 'find-sqli');
-              }}
+              onClick={handleResetGraph}
               aria-label="Resetează filtrele grafului"
               className="inline-flex h-7 w-7 items-center justify-center rounded text-ink-muted hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
             >
@@ -428,13 +448,13 @@ export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
               return (
                 <g
                   key={node.id}
-                  onClick={() => setSelectedNodeId(node.id)}
+                  onClick={() => handleSelectNode(node.id)}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      setSelectedNodeId(node.id);
+                      handleSelectNode(node.id);
                     }
                   }}
                   aria-label={`${node.data.label} (${node.data.layer}, ${style.label})`}
@@ -600,7 +620,7 @@ export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
                 </span>
                 <button
                   type="button"
-                  onClick={() => setShowMinimap(false)}
+                  onClick={handleToggleMinimap}
                   aria-label="Ascunde Minimap"
                   className="rounded p-0.5 text-ink-muted hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-ai"
                 >
@@ -657,7 +677,7 @@ export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
                       opacity={active ? 1 : inScope ? 0.65 : 0.45}
                       stroke={active ? '#f1f5f9' : 'none'}
                       strokeWidth={active ? 5 : 0}
-                      onClick={() => setSelectedNodeId(node.id)}
+                      onClick={() => handleSelectNode(node.id)}
                       className="cursor-pointer transition-opacity hover:opacity-100"
                     />
                   );
@@ -667,7 +687,7 @@ export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
           ) : (
             <button
               type="button"
-              onClick={() => setShowMinimap(true)}
+              onClick={handleToggleMinimap}
               aria-label="Afișează Minimap"
               className="hidden sm:inline-flex absolute bottom-3 left-3 items-center gap-1.5 rounded-md border border-slate-700/60 bg-slate-900/90 px-2.5 py-1.5 font-mono text-[10.5px] font-medium text-ink-secondary shadow-md backdrop-blur-md transition-colors hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
             >
@@ -734,7 +754,7 @@ export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
               {selectedNode.data.linkedTaskId && (
                 <button
                   type="button"
-                  onClick={() => onNavigate('agents')}
+                  onClick={handleOpenLinkedTask}
                   className="inline-flex h-8 items-center gap-1.5 rounded-md border border-accent-ai/50 bg-accent-ai-soft/40 px-3 text-xs font-medium text-accent-ai-text transition-colors hover:bg-accent-ai-soft/70 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
                 >
                   <span>Deschide {selectedNode.data.linkedTaskId}</span>
@@ -746,4 +766,4 @@ export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
       </section>
     </div>
   );
-}
+});

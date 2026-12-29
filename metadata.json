@@ -1,6 +1,6 @@
 {
-  "name": "ARTEX — Autonomous Penetration Testing",
-  "description": "ARTEX security operations dashboard shell: dark mode theme tokens, collapsible navigation sidebar, and global header with live sandbox, proxy, and LLM budget indicators.",
+  "name": "SSociety Security Console",
+  "description": "SSociety Security Console — platformă autonomă de penetration testing și monitorizare SOC administrată de SSociety Team.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ApprovalsPage } from '@/src/components/ApprovalsPage';
+import { CommandPalette } from '@/src/components/CommandPalette';
 import { DualGraphPage } from '@/src/components/DualGraphPage';
 import { FindingsPage } from '@/src/components/FindingsPage';
 import { Header } from '@/src/components/Header';
@@ -9,6 +10,7 @@ import { SettingsPage } from '@/src/components/SettingsPage';
 import { Sidebar } from '@/src/components/Sidebar';
 import { Step1BlueprintView } from '@/src/components/Step1BlueprintView';
 import { TaskExecutionPage } from '@/src/components/TaskExecutionPage';
+import { ErrorBoundary } from '@/src/components/ui/ErrorBoundary';
 import {
   MOCK_APPROVALS,
   MOCK_SETTINGS,
@@ -16,7 +18,7 @@ import {
 } from '@/src/lib/mock-data';
 import type { ApprovalRequest } from '@/src/data/approvalsData';
 import type { SettingsState } from '@/src/data/settingsData';
-import { ARTEX_NAV_ITEMS } from '@/src/data/step1Blueprint';
+import { SSociety_NAV_ITEMS } from '@/src/data/step1Blueprint';
 import type { RouteId, SystemTelemetry } from '@/src/types/navigation';
 
 function getNowTime(): string {
@@ -35,27 +37,45 @@ export default function App() {
   const [telemetry, setTelemetry] = useState<SystemTelemetry>(MOCK_TELEMETRY);
   const [approvals, setApprovals] = useState<ApprovalRequest[]>(MOCK_APPROVALS);
   const [settings, setSettings] = useState<SettingsState>(MOCK_SETTINGS);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [simulatedLogTrigger, setSimulatedLogTrigger] = useState(0);
+
+  useEffect(() => {
+    function handleGlobalKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    }
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, []);
+
+  const handleSimulateNewLog = useCallback(() => {
+    setActiveRoute('agents');
+    setSimulatedLogTrigger((prev) => prev + 1);
+  }, []);
 
   const currentItem =
-    ARTEX_NAV_ITEMS.find((item) => item.id === activeRoute) ?? ARTEX_NAV_ITEMS[0];
+    SSociety_NAV_ITEMS.find((item) => item.id === activeRoute) ?? SSociety_NAV_ITEMS[0];
 
   const pendingApprovalsCount = approvals.filter((item) => item.status === 'pending').length;
 
-  const handleUpdateBudgetLimit = (nextLimit: number) => {
+  const handleUpdateBudgetLimit = useCallback((nextLimit: number) => {
     setTelemetry((prev) => ({
       ...prev,
       llmBudgetLimitUsd: Math.max(25, Math.min(200, nextLimit)),
     }));
-  };
+  }, []);
 
-  const handleToggleProxy = () => {
+  const handleToggleProxy = useCallback(() => {
     setTelemetry((prev) => ({
       ...prev,
       proxyActive: !prev.proxyActive,
     }));
-  };
+  }, []);
 
-  const handleChangeSettings = (next: SettingsState) => {
+  const handleChangeSettings = useCallback((next: SettingsState) => {
     setSettings(next);
     const activePrimary = next.providers.find((p) => p.enabled);
     setTelemetry((prev) => ({
@@ -63,9 +83,9 @@ export default function App() {
       sandboxEnforced: next.sandboxEnforcement,
       llmModel: activePrimary ? activePrimary.model : prev.llmModel,
     }));
-  };
+  }, []);
 
-  const handleApprove = (id: string, modifiedCommand?: string) => {
+  const handleApprove = useCallback((id: string, modifiedCommand?: string) => {
     setApprovals((prev) =>
       prev.map((item) => {
         if (item.id !== id) return item;
@@ -90,9 +110,9 @@ export default function App() {
         };
       }),
     );
-  };
+  }, []);
 
-  const handleDeny = (id: string) => {
+  const handleDeny = useCallback((id: string) => {
     setApprovals((prev) =>
       prev.map((item) => {
         if (item.id !== id) return item;
@@ -112,7 +132,31 @@ export default function App() {
         };
       }),
     );
-  };
+  }, []);
+
+  const handleToggleSidebarCollapse = useCallback(() => {
+    setSidebarCollapsed((prev) => !prev);
+  }, []);
+
+  const handleOpenMobileMenu = useCallback(() => {
+    setMobileMenuOpen(true);
+  }, []);
+
+  const handleCloseMobileMenu = useCallback(() => {
+    setMobileMenuOpen(false);
+  }, []);
+
+  const handleOpenCommandPalette = useCallback(() => {
+    setPaletteOpen(true);
+  }, []);
+
+  const handleCloseCommandPalette = useCallback(() => {
+    setPaletteOpen(false);
+  }, []);
+
+  const handleReturnHome = useCallback(() => {
+    setActiveRoute('overview');
+  }, []);
 
   return (
     <div className="flex min-h-screen text-ink-primary">
@@ -120,9 +164,9 @@ export default function App() {
         activeRoute={activeRoute}
         onSelectRoute={setActiveRoute}
         collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+        onToggleCollapse={handleToggleSidebarCollapse}
         mobileOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
+        onCloseMobile={handleCloseMobileMenu}
         pendingApprovalsCount={pendingApprovalsCount}
       />
 
@@ -132,7 +176,8 @@ export default function App() {
           telemetry={telemetry}
           onUpdateBudgetLimit={handleUpdateBudgetLimit}
           onToggleProxy={handleToggleProxy}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          onOpenMobileMenu={handleOpenMobileMenu}
+          onOpenCommandPalette={handleOpenCommandPalette}
         />
 
         <main className="flex-1 overflow-x-clip">
@@ -140,7 +185,9 @@ export default function App() {
             {activeRoute === 'overview' ? (
               <OverviewPage telemetry={telemetry} onNavigate={setActiveRoute} />
             ) : activeRoute === 'graphs' ? (
-              <DualGraphPage onNavigate={setActiveRoute} />
+              <ErrorBoundary moduleName="Dual Graphs">
+                <DualGraphPage onNavigate={setActiveRoute} />
+              </ErrorBoundary>
             ) : activeRoute === 'findings' ? (
               <FindingsPage />
             ) : activeRoute === 'approvals' ? (
@@ -150,7 +197,7 @@ export default function App() {
                 onDeny={handleDeny}
               />
             ) : activeRoute === 'agents' ? (
-              <TaskExecutionPage />
+              <TaskExecutionPage externalLogTrigger={simulatedLogTrigger} />
             ) : activeRoute === 'settings' ? (
               <SettingsPage
                 settings={settings}
@@ -163,12 +210,20 @@ export default function App() {
             ) : (
               <RoutePlaceholder
                 item={currentItem}
-                onReturnHome={() => setActiveRoute('overview')}
+                onReturnHome={handleReturnHome}
               />
             )}
           </div>
         </main>
       </div>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={handleCloseCommandPalette}
+        onNavigate={setActiveRoute}
+        onSimulateNewLog={handleSimulateNewLog}
+        pendingApprovalsCount={pendingApprovalsCount}
+      />
     </div>
   );
 }

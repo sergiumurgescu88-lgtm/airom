@@ -77,7 +77,7 @@ export const INITIAL_FINDINGS: FindingRecord[] = [
       },
     ],
     traffic: {
-      request: `GET /v2/orders?filter=status:open'%20AND%20pg_sleep(4)-- HTTP/1.1\nHost: api.corp.internal\nAuthorization: Bearer [REDACTED]\nUser-Agent: ARTEX-Worker/sandbox\nX-ARTEX-Proxy: recording-active`,
+      request: `GET /v2/orders?filter=status:open'%20AND%20pg_sleep(4)-- HTTP/1.1\nHost: api.corp.internal\nAuthorization: Bearer [REDACTED]\nUser-Agent: SSociety-Worker/sandbox\nX-SSociety-Proxy: recording-active`,
       vulnerableResponse: `HTTP/1.1 200 OK\nContent-Type: application/json\nX-Response-Time: 4812ms\n\n{\n  "items": [],\n  "count": 0,\n  "debug_note": "query parser warning near token --"\n}`,
       patchedResponse: `HTTP/1.1 400 Bad Request\nContent-Type: application/json\nX-Response-Time: 19ms\n\n{\n  "error": "invalid_filter_syntax",\n  "message": "Parametrul filter acceptă doar cheia:valoare autorizată."\n}`,
       vulnerableStatus: '200 OK · 4812ms',
@@ -223,7 +223,7 @@ export const INITIAL_FINDINGS: FindingRecord[] = [
       },
     ],
     traffic: {
-      request: `GET /v2/search?q=***&limit=100 HTTP/1.1\nHost: api.corp.internal\nUser-Agent: ARTEX-Worker/sandbox`,
+      request: `GET /v2/search?q=***&limit=100 HTTP/1.1\nHost: api.corp.internal\nUser-Agent: SSociety-Worker/sandbox`,
       vulnerableResponse: `HTTP/1.1 200 OK\nContent-Type: application/json\n\n{\n  "results": 100,\n  "took_ms": 690\n}`,
       patchedResponse: `HTTP/1.1 429 Too Many Requests\nRetry-After: 30\n\n{\n  "error": "rate_limited"\n}`,
       vulnerableStatus: '200 OK · 690ms',

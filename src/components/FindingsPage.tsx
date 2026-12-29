@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Check,
   CheckCircle2,
+  Download,
   Eye,
   HelpCircle,
   RefreshCw,
@@ -46,6 +48,52 @@ function getTimeLabel(): string {
   });
 }
 
+function buildMarkdownReport(items: FindingRecord[]): string {
+  const generatedAt = new Date().toLocaleString('ro-RO', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+
+  const sections = items.map((item, idx) => {
+    const quotesBlock = item.quotes
+      .map(
+        (quote) =>
+          `> **${quote.source}**\n>\n> \`\`\`text\n> ${quote.excerpt.replace(/\n/g, '\n> ')}\n> \`\`\``,
+      )
+      .join('\n\n');
+
+    return [
+      `## ${idx + 1}. ${item.title}`,
+      '',
+      `- **ID:** \`${item.id}\``,
+      `- **Severitate:** **${item.severity}**`,
+      `- **Status:** ${item.status}`,
+      `- **POE Level:** ${item.poeLevel} (${item.poeConfidence}%)`,
+      `- **Asset:** \`${item.asset}\``,
+      `- **CWE:** \`${item.cwe}\``,
+      '',
+      '### Descriere',
+      item.description,
+      '',
+      '### Citat de evidență (verbatim)',
+      quotesBlock || '> Nicio evidență verbatim disponibilă.',
+    ].join('\n');
+  });
+
+  return [
+    '# SSociety Security Console — Raport Vulnerabilități',
+    '',
+    `- **Generat la:** ${generatedAt}`,
+    `- **Număr findings:** ${items.length}`,
+    '- **Sursă date:** Mock fallback (`lib/mock-data.ts`) până la integrarea API-ului real Go.',
+    '',
+    '---',
+    '',
+    sections.join('\n\n---\n\n'),
+    '',
+  ].join('\n');
+}
+
 export function FindingsPage() {
   const [findings, setFindings] = useState<FindingRecord[]>(MOCK_FINDINGS);
   const [isLoading, setIsLoading] = useState(true);
@@ -54,6 +102,7 @@ export function FindingsPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
   const [retestingId, setRetestingId] = useState<string | null>(null);
+  const [exportSuccess, setExportSuccess] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -94,63 +143,80 @@ export function FindingsPage() {
     };
   }, [findings]);
 
-  const handleRunRetest = (findingId: string) => {
-    if (retestingId) return;
-    setRetestingId(findingId);
+  const handleSelectFinding = useCallback((findingId: string) => {
+    setSelectedFindingId(findingId);
+  }, []);
 
-    window.setTimeout(() => {
-      setFindings((prev) =>
-        prev.map((item) => {
-          if (item.id !== findingId) return item;
+  const handleCloseDrawer = useCallback(() => {
+    setSelectedFindingId(null);
+  }, []);
 
-          const hasPriorStillRepro = item.retestHistory.some(
-            (h) => h.outcome === 'Still reproducible',
-          );
+  const handleResetFilters = useCallback(() => {
+    setSearch('');
+    setSeverityFilter('all');
+    setStatusFilter('all');
+  }, []);
 
-          // Realistic Retest Loop progression:
-          // Initial Verification -> Still reproducible -> Fixed
-          let nextStatus: FindingStatus = item.status;
-          let outcome: RetestOutcome = 'Still reproducible';
-          let note =
-            'Proba repetată în sandbox confirmă comportamentul inițial.';
+  const handleRunRetest = useCallback(
+    (findingId: string) => {
+      if (retestingId) return;
+      setRetestingId(findingId);
 
-          if (item.status === 'Fixed') {
-            nextStatus = 'Fixed';
-            outcome = 'Fixed';
-            note = 'Verificarea de regresie confirmă că remedierea este în continuare activă.';
-          } else if (hasPriorStillRepro || item.status === 'Cannot Confirm') {
-            nextStatus = 'Fixed';
-            outcome = 'Fixed';
-            note =
-              'Răspunsul HTTP corespunde profilului remediatic; payload-ul nu se mai reproduce.';
-          } else {
-            nextStatus = 'Verified';
-            outcome = 'Still reproducible';
-            note =
-              'Anomalia persistă pe instanța curentă. Recomandăm re-testare după aplicarea patch-ului.';
-          }
+      window.setTimeout(() => {
+        setFindings((prev) =>
+          prev.map((item) => {
+            if (item.id !== findingId) return item;
 
-          return {
-            ...item,
-            status: nextStatus,
-            retestHistory: [
-              {
-                id: `RH-${Date.now()}`,
-                timestamp: getTimeLabel(),
-                actor: 'Retest Runner',
-                outcome,
-                note,
-              },
-              ...item.retestHistory,
-            ],
-          };
-        }),
-      );
-      setRetestingId(null);
-    }, 650);
-  };
+            const hasPriorStillRepro = item.retestHistory.some(
+              (h) => h.outcome === 'Still reproducible',
+            );
 
-  const handleUpdateStatus = (findingId: string, nextStatus: FindingStatus) => {
+            // Realistic Retest Loop progression:
+            // Initial Verification -> Still reproducible -> Fixed
+            let nextStatus: FindingStatus = item.status;
+            let outcome: RetestOutcome = 'Still reproducible';
+            let note =
+              'Proba repetată în sandbox confirmă comportamentul inițial.';
+
+            if (item.status === 'Fixed') {
+              nextStatus = 'Fixed';
+              outcome = 'Fixed';
+              note = 'Verificarea de regresie confirmă că remedierea este în continuare activă.';
+            } else if (hasPriorStillRepro || item.status === 'Cannot Confirm') {
+              nextStatus = 'Fixed';
+              outcome = 'Fixed';
+              note =
+                'Răspunsul HTTP corespunde profilului remediatic; payload-ul nu se mai reproduce.';
+            } else {
+              nextStatus = 'Verified';
+              outcome = 'Still reproducible';
+              note =
+                'Anomalia persistă pe instanța curentă. Recomandăm re-testare după aplicarea patch-ului.';
+            }
+
+            return {
+              ...item,
+              status: nextStatus,
+              retestHistory: [
+                {
+                  id: `RH-${Date.now()}`,
+                  timestamp: getTimeLabel(),
+                  actor: 'Retest Runner',
+                  outcome,
+                  note,
+                },
+                ...item.retestHistory,
+              ],
+            };
+          }),
+        );
+        setRetestingId(null);
+      }, 650);
+    },
+    [retestingId],
+  );
+
+  const handleUpdateStatus = useCallback((findingId: string, nextStatus: FindingStatus) => {
     setFindings((prev) =>
       prev.map((item) => {
         if (item.id !== findingId || item.status === nextStatus) return item;
@@ -177,7 +243,24 @@ export function FindingsPage() {
         };
       }),
     );
-  };
+  }, []);
+
+  const handleExportReport = useCallback(() => {
+    const itemsToExport = filteredFindings.length > 0 ? filteredFindings : findings;
+    const markdown = buildMarkdownReport(itemsToExport);
+    const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `ssociety-findings-report-${new Date().toISOString().slice(0, 10)}.md`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    setExportSuccess(true);
+    window.setTimeout(() => setExportSuccess(false), 2000);
+  }, [filteredFindings, findings]);
 
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-6 px-4 py-6 md:px-8 md:py-8">
@@ -197,34 +280,59 @@ export function FindingsPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 text-xs text-ink-muted whitespace-nowrap">
-          <span>
-            Total:{' '}
-            <strong className="font-mono tabular-nums text-ink-primary">
-              {counts.total}
-            </strong>
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>
-            Verified:{' '}
-            <strong className="font-mono tabular-nums text-scope-out-text">
-              {counts.verified}
-            </strong>
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>
-            Fixed:{' '}
-            <strong className="font-mono tabular-nums text-scope-in-text">
-              {counts.fixed}
-            </strong>
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>
-            Cannot Confirm:{' '}
-            <strong className="font-mono tabular-nums text-approval-text">
-              {counts.cannotConfirm}
-            </strong>
-          </span>
+        <div className="flex flex-col items-start gap-3 lg:items-end shrink-0">
+          <button
+            type="button"
+            onClick={handleExportReport}
+            className={[
+              'inline-flex h-10 items-center gap-2 rounded-md border px-4 text-xs font-semibold transition-all duration-200 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai',
+              exportSuccess
+                ? 'border-emerald-500/60 bg-scope-in-soft/60 text-scope-in-text shadow-md shadow-emerald-500/20'
+                : 'border-blue-500/60 bg-accent-ai-soft/60 text-accent-ai-text hover:bg-accent-ai-soft/90 hover:shadow-md hover:shadow-blue-500/25',
+            ].join(' ')}
+          >
+            {exportSuccess ? (
+              <>
+                <Check className="h-4 w-4 shrink-0" />
+                <span>Raport descărcat (.md)</span>
+              </>
+            ) : (
+              <>
+                <Download className="h-4 w-4 shrink-0" />
+                <span>Export Report</span>
+              </>
+            )}
+          </button>
+
+          <div className="flex flex-wrap items-center gap-4 text-xs text-ink-muted whitespace-nowrap">
+            <span>
+              Total:{' '}
+              <strong className="font-mono tabular-nums text-ink-primary">
+                {counts.total}
+              </strong>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              Verified:{' '}
+              <strong className="font-mono tabular-nums text-scope-out-text">
+                {counts.verified}
+              </strong>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              Fixed:{' '}
+              <strong className="font-mono tabular-nums text-scope-in-text">
+                {counts.fixed}
+              </strong>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              Cannot Confirm:{' '}
+              <strong className="font-mono tabular-nums text-approval-text">
+                {counts.cannotConfirm}
+              </strong>
+            </span>
+          </div>
         </div>
       </div>
 
@@ -328,11 +436,7 @@ export function FindingsPage() {
                     </p>
                     <button
                       type="button"
-                      onClick={() => {
-                        setSearch('');
-                        setSeverityFilter('all');
-                        setStatusFilter('all');
-                      }}
+                      onClick={handleResetFilters}
                       className="mt-3 rounded-md border border-border-strong bg-surface-elevated px-3.5 py-2 text-xs font-medium text-ink-primary hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
                     >
                       Resetează filtrele
@@ -348,12 +452,12 @@ export function FindingsPage() {
                   return (
                     <tr
                       key={item.id}
-                      onClick={() => setSelectedFindingId(item.id)}
+                      onClick={() => handleSelectFinding(item.id)}
                       tabIndex={0}
                       onKeyDown={(event) => {
                         if (event.key === 'Enter' || event.key === ' ') {
                           event.preventDefault();
-                          setSelectedFindingId(item.id);
+                          handleSelectFinding(item.id);
                         }
                       }}
                       className={[
@@ -434,7 +538,7 @@ export function FindingsPage() {
                         >
                           <button
                             type="button"
-                            onClick={() => setSelectedFindingId(item.id)}
+                            onClick={() => handleSelectFinding(item.id)}
                             className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-subtle bg-canvas px-2.5 text-xs font-medium text-ink-primary transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
                           >
                             <Eye className="h-3.5 w-3.5 text-ink-secondary" />
@@ -466,7 +570,7 @@ export function FindingsPage() {
       {/* 3-Column Detail Drawer / Modal */}
       <FindingDetailDrawer
         finding={selectedFinding}
-        onClose={() => setSelectedFindingId(null)}
+        onClose={handleCloseDrawer}
         onRunRetest={handleRunRetest}
         onUpdateStatus={handleUpdateStatus}
         isRetesting={Boolean(selectedFinding && retestingId === selectedFinding.id)}

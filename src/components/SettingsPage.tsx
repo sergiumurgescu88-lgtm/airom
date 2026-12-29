@@ -159,7 +159,7 @@ export function SettingsPage({
             <span>Configurare Sistem</span>
           </div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-ink-primary">
-            Setări Platformă ARTEX
+            Setări Platformă SSociety
           </h1>
           <p className="text-sm text-ink-secondary">
             Administrează failover-ul LLM, limitele de buget, profilul de zgomot și postura de securitate. Modificările pe Sandbox și buget se reflectă live în Header.

@@ -72,7 +72,7 @@ export function Step1BlueprintView() {
           Pasul 1 · Arhitectură &amp; Shell global
         </p>
         <h1 className="font-display text-2xl font-bold tracking-tight text-ink-primary sm:text-3xl">
-          Setup și Layout de bază pentru ARTEX
+          Setup și Layout de bază pentru SSociety
         </h1>
         <p className="text-sm leading-relaxed text-ink-secondary sm:text-[15px]">
           Shell-ul activ folosește tema Dark Mode pe bază de <span className="font-mono text-ink-primary">slate-950</span>, Sidebar collapsible cu iconițe <span className="font-mono text-ink-primary">lucide-react</span> și Header global cu cei 3 indicatori live. Selectează un tab mai jos pentru structura Next.js App Router, configurația Tailwind și codul componentelor.
@@ -170,7 +170,7 @@ export function Step1BlueprintView() {
           <div className="flex h-12 items-center justify-between gap-4 border-b border-border-subtle px-4">
             <span className="font-mono text-xs text-ink-secondary truncate">
               {activeTab === 'tree'
-                ? 'artex-dashboard/ — App Router architecture'
+                ? 'ssociety-dashboard/ — App Router architecture'
                 : selectedTab.filename}
             </span>
 

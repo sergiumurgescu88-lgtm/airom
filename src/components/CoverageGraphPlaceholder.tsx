@@ -132,11 +132,11 @@ export function CoverageGraphPlaceholder() {
           className="h-full w-full select-none"
           viewBox="0 0 680 350"
           role="img"
-          aria-label="Previzualizare graf acoperire atac ARTEX"
+          aria-label="Previzualizare graf acoperire atac SSociety"
         >
           <defs>
             <pattern
-              id="artex-grid-dots"
+              id="ssociety-grid-dots"
               width="24"
               height="24"
               patternUnits="userSpaceOnUse"
@@ -144,7 +144,7 @@ export function CoverageGraphPlaceholder() {
               <circle cx="1" cy="1" r="0.9" fill="#1e293b" />
             </pattern>
           </defs>
-          <rect width="680" height="350" fill="url(#artex-grid-dots)" />
+          <rect width="680" height="350" fill="url(#ssociety-grid-dots)" />
 
           <g
             style={{

@@ -82,9 +82,9 @@ export const INITIAL_APPROVALS: ApprovalRequest[] = [
     target: 'api.corp.internal/v2/search',
     protocol: 'planner',
     command:
-      'artex-worker-3 --mode=deep-fuzz --endpoint=/v2/search --max-tokens=450000 --rate=8',
+      'ssociety-worker-3 --mode=deep-fuzz --endpoint=/v2/search --max-tokens=450000 --rate=8',
     originalCommand:
-      'artex-worker-3 --mode=deep-fuzz --endpoint=/v2/search --max-tokens=450000 --rate=8',
+      'ssociety-worker-3 --mode=deep-fuzz --endpoint=/v2/search --max-tokens=450000 --rate=8',
     rule: 'Out of Budget',
     ruleReason:
       'Costul estimat al rulării ($18.40) depășește pragul maxim automat de $10.00 per task. Poți reduce limita de tokeni sau aproba rularea.',

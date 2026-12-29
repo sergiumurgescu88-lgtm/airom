@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Edit3,
@@ -83,23 +83,30 @@ export function ApprovalsPage({ items, onApprove, onDeny }: ApprovalsPageProps) 
     return items;
   }, [items, activeTab]);
 
-  const startModify = (item: ApprovalRequest) => {
+  const startModify = useCallback((item: ApprovalRequest) => {
     setEditingId(item.id);
     setDraftCommand(item.command);
-  };
+  }, []);
 
-  const cancelModify = () => {
+  const cancelModify = useCallback(() => {
     setEditingId(null);
     setDraftCommand('');
-  };
+  }, []);
 
-  const submitModifyAndApprove = (id: string) => {
-    const trimmed = draftCommand.trim();
-    if (!trimmed) return;
-    onApprove(id, trimmed);
-    setEditingId(null);
-    setDraftCommand('');
-  };
+  const submitModifyAndApprove = useCallback(
+    (id: string) => {
+      const trimmed = draftCommand.trim();
+      if (!trimmed) return;
+      onApprove(id, trimmed);
+      setEditingId(null);
+      setDraftCommand('');
+    },
+    [draftCommand, onApprove],
+  );
+
+  const handleToggleBrowserHandback = useCallback(() => {
+    setBrowserHandedBack((prev) => !prev);
+  }, []);
 
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-8 px-4 py-6 md:px-8 md:py-8">
@@ -397,7 +404,7 @@ export function ApprovalsPage({ items, onApprove, onDeny }: ApprovalsPageProps) 
 
           <button
             type="button"
-            onClick={() => setBrowserHandedBack((prev) => !prev)}
+            onClick={handleToggleBrowserHandback}
             className={[
               'inline-flex h-9 items-center gap-2 rounded-md border px-4 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai',
               browserHandedBack

@@ -1,5 +1,5 @@
 /**
- * Centralized ARTEX security mock dataset (single source of truth).
+ * Centralized SSociety security mock dataset (single source of truth).
  * Populates Overview, Task Execution, Dual Graphs, Findings & Evidence,
  * Approvals Queue, and Settings views consistently.
  */
