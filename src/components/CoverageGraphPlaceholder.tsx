@@ -75,10 +75,10 @@ export function CoverageGraphPlaceholder() {
   return (
     <section
       aria-labelledby="coverage-graph-heading"
-      className="flex h-full flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface transition-colors duration-200 hover:border-border-strong"
+      className="flex h-full flex-col overflow-hidden rounded-lg border border-slate-700/50 bg-slate-900/80 backdrop-blur-md transition-all duration-200 hover:border-slate-600/70"
     >
       {/* Header toolbar */}
-      <div className="flex flex-col gap-3 border-b border-border-subtle px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-slate-700/50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 space-y-0.5">
           <div className="flex items-center gap-2">
             <Network className="h-4 w-4 shrink-0 text-accent-ai-text" />

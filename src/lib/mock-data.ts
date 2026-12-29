@@ -32,9 +32,7 @@ import {
 } from '@/src/data/taskExecutionData';
 import type { SystemTelemetry } from '@/src/types/navigation';
 
-/**
- * 1. Global Header & Budget Telemetry
- */
+// MOCK DATA: Fallback explicit până la integrarea API-ului real Go.
 export const MOCK_TELEMETRY: SystemTelemetry = {
   sandboxEnforced: true,
   sandboxProfile: 'seccomp-strict / rootless',
@@ -47,10 +45,6 @@ export const MOCK_TELEMETRY: SystemTelemetry = {
   llmModel: 'claude-sonnet-4',
 };
 
-/**
- * 2. Realistic Worker Execution logs featuring nmap & nuclei reconnaissance
- *    linked to TASK-042 alongside HTTP Recording Proxy probes.
- */
 const NMAP_NUCLEI_LOGS: WorkerCommandLog[] = [
   {
     id: 'LOG-099',
@@ -78,6 +72,7 @@ const NMAP_NUCLEI_LOGS: WorkerCommandLog[] = [
   },
 ];
 
+// MOCK DATA: Fallback explicit până la integrarea API-ului real Go.
 export const MOCK_EXECUTION_TASKS: ExecutionTask[] = EXECUTION_TASKS.map((task) => {
   if (task.id !== 'TASK-042') return task;
   return {
@@ -86,30 +81,50 @@ export const MOCK_EXECUTION_TASKS: ExecutionTask[] = EXECUTION_TASKS.map((task) 
   };
 });
 
-/**
- * 3. Asset Graph Summary (6 focused nodes for quick cross-view reference)
- */
+// MOCK DATA: Fallback explicit până la integrarea API-ului real Go.
 export const MOCK_CORE_ASSET_NODES = ASSET_GRAPH_NODES.slice(0, 6);
 
-/**
- * 4. Unified Exports for every ARTEX dashboard module
- */
+// MOCK DATA: Fallback explicit până la integrarea API-ului real Go.
 export const MOCK_ACTIVITY_EVENTS = INITIAL_ACTIVITY_EVENTS;
+
+// MOCK DATA: Fallback explicit până la integrarea API-ului real Go.
 export const MOCK_COVERAGE_NODES = COVERAGE_NODES;
+
+// MOCK DATA: Fallback explicit până la integrarea API-ului real Go.
 export const MOCK_COVERAGE_EDGES = COVERAGE_EDGES;
 
-export {
-  ANCHOR_LINKS as MOCK_ANCHOR_LINKS,
-  ASSET_GRAPH_EDGES as MOCK_ASSET_GRAPH_EDGES,
-  ASSET_GRAPH_NODES as MOCK_ASSET_GRAPH_NODES,
-  ASSET_LAYERS as MOCK_ASSET_LAYERS,
-  EXPLORATION_GRAPH_EDGES as MOCK_EXPLORATION_GRAPH_EDGES,
-  EXPLORATION_GRAPH_NODES as MOCK_EXPLORATION_GRAPH_NODES,
-  EXPLORATION_LAYERS as MOCK_EXPLORATION_LAYERS,
-  NOISE_PROFILES as MOCK_NOISE_PROFILES,
-};
+// MOCK DATA: Fallback explicit până la integrarea API-ului real Go.
+export const MOCK_ANCHOR_LINKS = ANCHOR_LINKS;
 
+// MOCK DATA: Fallback explicit până la integrarea API-ului real Go.
+export const MOCK_ASSET_GRAPH_EDGES = ASSET_GRAPH_EDGES;
+
+// MOCK DATA: Fallback explicit până la integrarea API-ului real Go.
+export const MOCK_ASSET_GRAPH_NODES = ASSET_GRAPH_NODES;
+
+// MOCK DATA: Fallback explicit până la integrarea API-ului real Go.
+export const MOCK_ASSET_LAYERS = ASSET_LAYERS;
+
+// MOCK DATA: Fallback explicit până la integrarea API-ului real Go.
+export const MOCK_EXPLORATION_GRAPH_EDGES = EXPLORATION_GRAPH_EDGES;
+
+// MOCK DATA: Fallback explicit până la integrarea API-ului real Go.
+export const MOCK_EXPLORATION_GRAPH_NODES = EXPLORATION_GRAPH_NODES;
+
+// MOCK DATA: Fallback explicit până la integrarea API-ului real Go.
+export const MOCK_EXPLORATION_LAYERS = EXPLORATION_LAYERS;
+
+// MOCK DATA: Fallback explicit până la integrarea API-ului real Go.
+export const MOCK_NOISE_PROFILES = NOISE_PROFILES;
+
+// MOCK DATA: Fallback explicit până la integrarea API-ului real Go.
 export const MOCK_FINDINGS: FindingRecord[] = INITIAL_FINDINGS;
+
+// MOCK DATA: Fallback explicit până la integrarea API-ului real Go.
 export const MOCK_SQLI_FINDING: FindingRecord = INITIAL_FINDINGS[0];
+
+// MOCK DATA: Fallback explicit până la integrarea API-ului real Go.
 export const MOCK_APPROVALS: ApprovalRequest[] = INITIAL_APPROVALS;
+
+// MOCK DATA: Fallback explicit până la integrarea API-ului real Go.
 export const MOCK_SETTINGS: SettingsState = DEFAULT_SETTINGS;

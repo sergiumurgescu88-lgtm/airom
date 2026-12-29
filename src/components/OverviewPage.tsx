@@ -1,7 +1,10 @@
+import { useEffect, useState } from 'react';
 import { ArrowUpRight, Bot, Cpu, GlobeLock, ShieldAlert } from 'lucide-react';
 import { ActivityFeed } from '@/src/components/ActivityFeed';
 import { CoverageGraphPlaceholder } from '@/src/components/CoverageGraphPlaceholder';
+import { KpiCardSkeleton } from '@/src/components/Skeleton';
 import { MOCK_ACTIVITY_EVENTS } from '@/src/lib/mock-data';
+import { simulateNetworkDelay } from '@/src/lib/utils';
 import type { RouteId, SystemTelemetry } from '@/src/types/navigation';
 
 interface OverviewPageProps {
@@ -10,6 +13,18 @@ interface OverviewPageProps {
 }
 
 export function OverviewPage({ telemetry, onNavigate }: OverviewPageProps) {
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    simulateNetworkDelay(800).then(() => {
+      if (active) setIsLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const remainingUsd = Math.max(0, telemetry.llmBudgetLimitUsd - telemetry.llmBudgetUsedUsd);
   const usedPercent = Math.min(
     100,
@@ -49,20 +64,29 @@ export function OverviewPage({ telemetry, onNavigate }: OverviewPageProps) {
         </div>
       </div>
 
-      {/* Top Row: 4 Semantic KPI Cards (single-level elevation, subtle hairline border, hover transition) */}
+      {/* Top Row: 4 Semantic KPI Cards (800ms Skeleton Loader fallback before mock hydration) */}
       <section aria-label="Indicatori cheie de performanță" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {isLoading ? (
+          <>
+            <KpiCardSkeleton />
+            <KpiCardSkeleton />
+            <KpiCardSkeleton />
+            <KpiCardSkeleton />
+          </>
+        ) : (
+        <>
         {/* KPI 1: Task-uri Active (AI Blue) */}
         <button
           type="button"
           onClick={() => onNavigate('agents')}
-          className="group flex flex-col justify-between gap-4 rounded-lg border border-border-subtle bg-surface p-5 text-left transition-all duration-200 hover:border-border-strong hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+          className="group flex flex-col justify-between gap-4 rounded-lg border border-slate-700/50 bg-slate-900/80 p-5 text-left backdrop-blur-md transition-all duration-300 ease-out hover:translate-y-[-2px] hover:border-blue-400/60 hover:bg-slate-900/95 hover:shadow-lg hover:shadow-blue-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
         >
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs font-medium text-ink-secondary">Task-uri Active</span>
             <Bot className="h-4 w-4 shrink-0 text-accent-ai-text" strokeWidth={1.9} />
           </div>
           <div className="flex items-baseline justify-between gap-2">
-            <span className="font-mono text-3xl font-semibold tracking-tight tabular-nums text-ink-primary">
+            <span className="font-display text-3xl font-bold tracking-tight tabular-nums text-ink-primary">
               14
             </span>
             <span className="inline-flex items-center gap-1 text-xs font-medium text-accent-ai-text">
@@ -79,14 +103,14 @@ export function OverviewPage({ telemetry, onNavigate }: OverviewPageProps) {
         <button
           type="button"
           onClick={() => onNavigate('findings')}
-          className="group flex flex-col justify-between gap-4 rounded-lg border border-border-subtle bg-surface p-5 text-left transition-all duration-200 hover:border-border-strong hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+          className="group flex flex-col justify-between gap-4 rounded-lg border border-slate-700/50 bg-slate-900/80 p-5 text-left backdrop-blur-md transition-all duration-300 ease-out hover:translate-y-[-2px] hover:border-red-400/60 hover:bg-slate-900/95 hover:shadow-lg hover:shadow-red-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
         >
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs font-medium text-ink-secondary">Findings Verificate</span>
             <ShieldAlert className="h-4 w-4 shrink-0 text-scope-out-text" strokeWidth={1.9} />
           </div>
           <div className="flex items-baseline justify-between gap-2">
-            <span className="font-mono text-3xl font-semibold tracking-tight tabular-nums text-ink-primary">
+            <span className="font-display text-3xl font-bold tracking-tight tabular-nums text-ink-primary">
               7
             </span>
             <span className="inline-flex items-center gap-1 text-xs font-medium text-scope-out-text">
@@ -103,7 +127,7 @@ export function OverviewPage({ telemetry, onNavigate }: OverviewPageProps) {
         <button
           type="button"
           onClick={() => onNavigate('scope')}
-          className="group flex flex-col justify-between gap-4 rounded-lg border border-border-subtle bg-surface p-5 text-left transition-all duration-200 hover:border-border-strong hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+          className="group flex flex-col justify-between gap-4 rounded-lg border border-slate-700/50 bg-slate-900/80 p-5 text-left backdrop-blur-md transition-all duration-300 ease-out hover:translate-y-[-2px] hover:border-emerald-400/60 hover:bg-slate-900/95 hover:shadow-lg hover:shadow-emerald-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
         >
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs font-medium text-ink-secondary">Acoperire Scope (%)</span>
@@ -111,7 +135,7 @@ export function OverviewPage({ telemetry, onNavigate }: OverviewPageProps) {
           </div>
           <div className="space-y-2.5">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="font-mono text-3xl font-semibold tracking-tight tabular-nums text-ink-primary">
+              <span className="font-display text-3xl font-bold tracking-tight tabular-nums text-ink-primary">
                 {scopeCoveragePercent.toFixed(1)}%
               </span>
               <span className="inline-flex items-center gap-1 text-xs font-medium text-scope-in-text">
@@ -135,7 +159,14 @@ export function OverviewPage({ telemetry, onNavigate }: OverviewPageProps) {
         <button
           type="button"
           onClick={() => onNavigate('settings')}
-          className="group flex flex-col justify-between gap-4 rounded-lg border border-border-subtle bg-surface p-5 text-left transition-all duration-200 hover:border-border-strong hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+          className={[
+            'group flex flex-col justify-between gap-4 rounded-lg border border-slate-700/50 bg-slate-900/80 p-5 text-left backdrop-blur-md transition-all duration-300 ease-out hover:translate-y-[-2px] hover:bg-slate-900/95 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai',
+            usedPercent >= 90
+              ? 'hover:border-red-400/60 hover:shadow-red-500/25'
+              : usedPercent >= 75
+                ? 'hover:border-yellow-400/60 hover:shadow-yellow-500/25'
+                : 'hover:border-blue-400/60 hover:shadow-blue-500/25',
+          ].join(' ')}
         >
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs font-medium text-ink-secondary">Consum Token Rămas</span>
@@ -143,7 +174,7 @@ export function OverviewPage({ telemetry, onNavigate }: OverviewPageProps) {
           </div>
           <div className="space-y-2.5">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="font-mono text-3xl font-semibold tracking-tight tabular-nums text-ink-primary">
+              <span className="font-display text-3xl font-bold tracking-tight tabular-nums text-ink-primary">
                 {remainingPercent}%
               </span>
               <span className={`inline-flex items-center gap-1 text-xs font-medium ${tokenStatus.textClass}`}>
@@ -162,6 +193,8 @@ export function OverviewPage({ telemetry, onNavigate }: OverviewPageProps) {
             ~{estimatedTokensRemainingK.toLocaleString('ro-RO')}k tok · ${remainingUsd.toFixed(0)} rămas
           </p>
         </button>
+        </>
+        )}
       </section>
 
       {/* Main Split: Left Coverage Graph placeholder, Right Recent Activity Feed */}
@@ -170,7 +203,11 @@ export function OverviewPage({ telemetry, onNavigate }: OverviewPageProps) {
           <CoverageGraphPlaceholder />
         </div>
         <div className="lg:col-span-5 xl:col-span-4">
-          <ActivityFeed events={MOCK_ACTIVITY_EVENTS} onNavigate={onNavigate} />
+          <ActivityFeed
+            events={MOCK_ACTIVITY_EVENTS}
+            onNavigate={onNavigate}
+            isLoading={isLoading}
+          />
         </div>
       </div>
     </div>

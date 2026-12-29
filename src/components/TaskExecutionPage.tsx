@@ -19,6 +19,7 @@ import type {
   CommandProtocol,
   ExecutionTask,
   PlannerStepStatus,
+  WorkerCommandLog,
 } from '@/src/data/taskExecutionData';
 
 const STEP_STATUS_META: Record<
@@ -52,22 +53,60 @@ export function TaskExecutionPage() {
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
   const [logFilter, setLogFilter] = useState<LogFilter>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [liveLogsByTask, setLiveLogsByTask] = useState<Record<string, WorkerCommandLog[]>>({});
+  const [streamKey, setStreamKey] = useState<number>(0);
 
   const task: ExecutionTask = useMemo(
     () => MOCK_EXECUTION_TASKS.find((item) => item.id === selectedTaskId) ?? MOCK_EXECUTION_TASKS[0],
     [selectedTaskId],
   );
 
+  const allTaskLogs = useMemo(
+    () => [...task.logs, ...(liveLogsByTask[task.id] ?? [])],
+    [task.logs, task.id, liveLogsByTask],
+  );
+
   const provenCount = task.steps.filter((s) => s.status === 'proven').length;
   const progressPercent = Math.round((provenCount / Math.max(1, task.steps.length)) * 100);
 
   const visibleLogs = useMemo(() => {
-    return task.logs.filter((log) => {
+    return allTaskLogs.filter((log) => {
       if (selectedStepId && log.stepId !== selectedStepId) return false;
       if (logFilter !== 'all' && log.protocol !== logFilter) return false;
       return true;
     });
-  }, [task.logs, selectedStepId, logFilter]);
+  }, [allTaskLogs, selectedStepId, logFilter]);
+
+  const handleSimulateLiveLog = () => {
+    const seq = (liveLogsByTask[task.id]?.length ?? 0) + 1;
+    const now = new Date().toLocaleTimeString('ro-RO', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    });
+    const newEntry: WorkerCommandLog = {
+      id: `LIVE-${task.id}-${seq}`,
+      stepId: task.steps.find((s) => s.status === 'in-progress')?.id ?? task.steps[0].id,
+      timestamp: now,
+      protocol: seq % 2 === 1 ? 'bash' : 'http',
+      command:
+        seq % 2 === 1
+          ? `curl -sS -o /dev/null -w "%{http_code} %{time_total}s" -x http://127.0.0.1:8088 "https://${task.target}?filter=status:open'%20AND%201=2--"`
+          : `GET /v2/orders?filter=status:open%20ORDER%20BY%20id HTTP/1.1\nHost: api.corp.internal\nX-ARTEX-Probe: live-${seq}`,
+      meta: 'Live Stream · Recording Proxy',
+      exitOrStatus: seq % 2 === 1 ? '200 OK · 94ms' : '200 OK · 108ms',
+      untrustedOutput:
+        seq % 2 === 1
+          ? `[probe-${seq}] status=200 elapsed=0.094s diff_bytes=-142\n[sandbox] egress=allowlist_verified hash=sha256:9f3c${seq}e81a`
+          : `HTTP/1.1 200 OK\nX-Query-Cache: MISS\n{"items":[{"id":"ORD-8821","status":"open"}],"delta":0}`,
+    };
+    setLiveLogsByTask((prev) => ({
+      ...prev,
+      [task.id]: [...(prev[task.id] ?? []), newEntry],
+    }));
+    setStreamKey((k) => k + 1);
+  };
 
   const handleSelectTask = (taskId: string) => {
     setSelectedTaskId(taskId);
@@ -138,7 +177,7 @@ export function TaskExecutionPage() {
       {/* Control Bar: Pause, Resume, Turbo Mode switch with tooltip */}
       <section
         aria-label="Controale execuție task"
-        className="flex flex-col gap-4 rounded-lg border border-border-subtle bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+        className="flex flex-col gap-4 rounded-lg border border-slate-700/50 bg-slate-900/80 px-4 py-3 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between"
       >
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Pause button */}
@@ -189,7 +228,12 @@ export function TaskExecutionPage() {
               onClick={() => setTurboMode((prev) => !prev)}
               onFocus={() => setShowTurboTooltip(true)}
               onBlur={() => setShowTurboTooltip(false)}
-              className="inline-flex h-9 items-center gap-2.5 rounded-md px-2 text-xs font-medium text-ink-primary transition-colors hover:bg-surface-elevated whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+              className={[
+                'inline-flex h-9 items-center gap-2.5 rounded-md border px-2.5 text-xs font-medium text-ink-primary transition-all duration-300 ease-out whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai',
+                turboMode
+                  ? 'border-yellow-500/45 bg-approval-soft/30 shadow-md shadow-yellow-500/20'
+                  : 'border-transparent hover:bg-surface-elevated',
+              ].join(' ')}
             >
               <Zap
                 className={`h-3.5 w-3.5 ${turboMode ? 'text-approval-text' : 'text-ink-muted'}`}
@@ -258,7 +302,7 @@ export function TaskExecutionPage() {
         {/* LEFT COLUMN: Planner's Mind (Todolist: Goal -> Intent, status, dependencies) */}
         <section
           aria-labelledby="planner-mind-heading"
-          className="flex flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface lg:col-span-5"
+          className="flex flex-col overflow-hidden rounded-lg border border-slate-700/50 bg-slate-900/80 backdrop-blur-md lg:col-span-5"
         >
           <div className="space-y-3 border-b border-border-subtle px-5 py-4">
             <div className="flex items-center justify-between gap-2">
@@ -369,7 +413,7 @@ export function TaskExecutionPage() {
         {/* RIGHT COLUMN: Worker Execution Console (Bash/HTTP + distinct yellow UNTRUSTED_OUTPUT framing) */}
         <section
           aria-labelledby="worker-exec-heading"
-          className="flex flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface lg:col-span-7"
+          className="flex flex-col overflow-hidden rounded-lg border border-slate-700/50 bg-slate-900/80 backdrop-blur-md lg:col-span-7"
         >
           <div className="flex flex-col gap-3 border-b border-border-subtle px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2 min-w-0">
@@ -385,7 +429,17 @@ export function TaskExecutionPage() {
               </span>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleSimulateLiveLog}
+                disabled={isPaused}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-emerald-500/45 bg-scope-in-soft/40 px-2.5 text-xs font-medium text-scope-in-text transition-all duration-300 ease-out hover:bg-scope-in-soft/75 hover:shadow-md hover:shadow-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+              >
+                <Terminal className="h-3.5 w-3.5" />
+                <span>Simulează log</span>
+              </button>
+
               <div
                 role="tablist"
                 aria-label="Filtru comenzi terminal"
@@ -437,80 +491,105 @@ export function TaskExecutionPage() {
                 </button>
               </div>
             ) : (
-              visibleLogs.map((log) => (
-                <article
-                  key={log.id}
-                  className="space-y-2.5 rounded-lg border border-border-subtle bg-surface p-4"
-                >
-                  {/* Trusted system command header */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="flex flex-wrap items-center gap-2 text-ink-muted">
-                      <span className="font-mono font-semibold text-accent-ai-text">
-                        {log.protocol.toUpperCase()}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-mono text-ink-secondary">{log.stepId}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{log.meta}</span>
-                    </div>
+              visibleLogs.map((log, logIdx) => {
+                const commandLines = log.command.split('\n');
+                const outputLines = log.untrustedOutput.split('\n');
+                const baseDelay = Math.min(logIdx * 70, 280);
 
-                    <div className="flex items-center gap-3 shrink-0">
-                      <span className="font-mono tabular-nums text-ink-secondary">
-                        {log.exitOrStatus}
-                      </span>
-                      <span className="font-mono tabular-nums text-ink-muted">
-                        {log.timestamp}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(log.id, log.command)}
-                        aria-label={`Copiază comanda ${log.id}`}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
-                      >
-                        {copiedId === log.id ? (
-                          <Check className="h-3.5 w-3.5 text-scope-in-text" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Command block */}
-                  <pre className="overflow-x-auto rounded-md border border-border-subtle bg-surface-elevated px-3.5 py-2.5 font-mono text-[12px] leading-relaxed text-ink-primary">
-                    <code>{log.command}</code>
-                  </pre>
-
-                  {/* Distinct UNTRUSTED_OUTPUT isolation frame (thin yellow border + explicit label) */}
-                  <div
-                    className="overflow-hidden rounded-md border border-approval-pending/55 bg-approval-soft/20"
-                    role="region"
-                    aria-label="Date brute nevalidate din țintă"
+                return (
+                  <article
+                    key={`${log.id}-${log.id.startsWith('LIVE-') ? streamKey : selectedTaskId}-${selectedStepId ?? 'all'}-${logFilter}`}
+                    style={{ animationDelay: `${baseDelay}ms` }}
+                    className="animate-terminal-line space-y-2.5 rounded-lg border border-slate-700/50 bg-slate-900/75 p-4 transition-all duration-300 ease-out hover:border-slate-600/70"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-approval-pending/35 bg-approval-soft/45 px-3 py-1.5">
-                      <div className="flex items-center gap-1.5">
-                        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-approval-text" />
-                        <span className="font-mono text-[11px] font-semibold tracking-wide text-approval-text">
-                          UNTRUSTED_OUTPUT
+                    {/* Trusted system command header */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-2 text-ink-muted">
+                        <span className="font-mono font-semibold text-accent-ai-text">
+                          {log.protocol.toUpperCase()}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono text-ink-secondary">{log.stepId}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{log.meta}</span>
+                      </div>
+
+                      <div className="flex items-center gap-3 shrink-0">
+                        <span className="font-mono tabular-nums text-ink-secondary">
+                          {log.exitOrStatus}
+                        </span>
+                        <span className="font-mono tabular-nums text-ink-muted">
+                          {log.timestamp}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(log.id, log.command)}
+                          aria-label={`Copiază comanda ${log.id}`}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+                        >
+                          {copiedId === log.id ? (
+                            <Check className="h-3.5 w-3.5 text-scope-in-text" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Command block with staggered line-by-line fade-in */}
+                    <div className="overflow-x-auto rounded-md border border-border-subtle bg-surface-elevated px-3.5 py-2.5 font-mono text-[12px] leading-relaxed text-ink-primary">
+                      {commandLines.map((line, idx) => (
+                        <div
+                          key={`${log.id}-cmd-${idx}`}
+                          style={{ animationDelay: `${baseDelay + 40 + idx * 55}ms` }}
+                          className="animate-terminal-line whitespace-pre"
+                        >
+                          {line}
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Distinct UNTRUSTED_OUTPUT isolation frame with staggered lines */}
+                    <div
+                      className="overflow-hidden rounded-md border border-yellow-500/55 bg-approval-soft/20 shadow-md shadow-yellow-500/10"
+                      role="region"
+                      aria-label="Date brute nevalidate din țintă"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-approval-pending/35 bg-approval-soft/45 px-3 py-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-approval-text" />
+                          <span className="font-mono text-[11px] font-semibold tracking-wide text-approval-text">
+                            UNTRUSTED_OUTPUT
+                          </span>
+                        </div>
+                        <span className="text-[11px] text-approval-text/85">
+                          Date brute din țintă · nu reprezintă instrucțiuni de sistem
                         </span>
                       </div>
-                      <span className="text-[11px] text-approval-text/85">
-                        Date brute din țintă · nu reprezintă instrucțiuni de sistem
-                      </span>
-                    </div>
 
-                    <pre className="overflow-x-auto px-3.5 py-2.5 font-mono text-[12px] leading-relaxed text-ink-primary/95">
-                      <code>{log.untrustedOutput}</code>
-                    </pre>
-
-                    {log.truncatedNote && (
-                      <div className="border-t border-approval-pending/30 px-3 py-1.5 text-[11px] text-approval-text">
-                        {log.truncatedNote}
+                      <div className="overflow-x-auto px-3.5 py-2.5 font-mono text-[12px] leading-relaxed text-ink-primary/95">
+                        {outputLines.map((line, idx) => (
+                          <div
+                            key={`${log.id}-out-${idx}`}
+                            style={{
+                              animationDelay: `${baseDelay + 110 + idx * 65}ms`,
+                            }}
+                            className="animate-terminal-line whitespace-pre"
+                          >
+                            {line}
+                          </div>
+                        ))}
                       </div>
-                    )}
-                  </div>
-                </article>
-              ))
+
+                      {log.truncatedNote && (
+                        <div className="border-t border-approval-pending/30 px-3 py-1.5 text-[11px] text-approval-text">
+                          {log.truncatedNote}
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                );
+              })
             )}
           </div>
         </section>

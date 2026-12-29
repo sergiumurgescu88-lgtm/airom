@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Eye,
@@ -8,7 +8,9 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { FindingDetailDrawer } from '@/src/components/FindingDetailDrawer';
+import { TableRowSkeleton } from '@/src/components/Skeleton';
 import { MOCK_FINDINGS } from '@/src/lib/mock-data';
+import { simulateNetworkDelay } from '@/src/lib/utils';
 import type {
   FindingRecord,
   FindingSeverity,
@@ -46,11 +48,22 @@ function getTimeLabel(): string {
 
 export function FindingsPage() {
   const [findings, setFindings] = useState<FindingRecord[]>(MOCK_FINDINGS);
+  const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
   const [retestingId, setRetestingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    simulateNetworkDelay(800).then(() => {
+      if (active) setIsLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const selectedFinding = useMemo(
     () => findings.find((item) => item.id === selectedFindingId) ?? null,
@@ -216,7 +229,7 @@ export function FindingsPage() {
       </div>
 
       {/* Filters Toolbar */}
-      <div className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-surface p-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 rounded-lg border border-slate-700/50 bg-slate-900/80 p-4 backdrop-blur-md lg:flex-row lg:items-center lg:justify-between">
         <div className="relative flex-1 max-w-md">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
           <input
@@ -276,7 +289,7 @@ export function FindingsPage() {
       </div>
 
       {/* Advanced Findings Table */}
-      <div className="overflow-hidden rounded-lg border border-border-subtle bg-surface">
+      <div className="overflow-hidden rounded-lg border border-slate-700/50 bg-slate-900/80 backdrop-blur-md">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[820px] border-collapse text-left text-xs">
             <thead>
@@ -299,7 +312,15 @@ export function FindingsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border-subtle">
-              {filteredFindings.length === 0 ? (
+              {isLoading ? (
+                <>
+                  <TableRowSkeleton />
+                  <TableRowSkeleton />
+                  <TableRowSkeleton />
+                  <TableRowSkeleton />
+                  <TableRowSkeleton />
+                </>
+              ) : filteredFindings.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-6 py-14 text-center">
                     <p className="text-sm font-medium text-ink-primary">
@@ -335,7 +356,12 @@ export function FindingsPage() {
                           setSelectedFindingId(item.id);
                         }
                       }}
-                      className="cursor-pointer transition-all duration-200 hover:bg-surface-elevated focus-visible:bg-surface-elevated focus-visible:outline-none"
+                      className={[
+                        'relative cursor-pointer transition-all duration-300 ease-out hover:z-10 hover:translate-y-[-2px] hover:bg-slate-800/80 focus-visible:bg-slate-800/80 focus-visible:outline-none',
+                        item.severity === 'Critical'
+                          ? 'hover:shadow-lg hover:shadow-red-500/25'
+                          : 'hover:shadow-md hover:shadow-blue-500/15',
+                      ].join(' ')}
                     >
                       {/* Severitate (badge colorat) */}
                       <td className="px-4 py-3.5 align-middle whitespace-nowrap">

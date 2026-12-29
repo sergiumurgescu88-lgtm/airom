@@ -63,7 +63,7 @@ export function Header({
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border-subtle bg-surface/95 px-4 backdrop-blur md:px-6">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-700/50 bg-slate-900/80 px-4 backdrop-blur-md md:px-6">
       {/* Left zone: Mobile drawer toggle + contextual breadcrumb */}
       <div className="flex min-w-0 items-center gap-3">
         <button
@@ -94,8 +94,14 @@ export function Header({
           onClick={() => togglePanel('sandbox')}
           aria-expanded={openPanel === 'sandbox'}
           className={[
-            'inline-flex h-10 items-center gap-2 rounded-md px-2.5 text-xs transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai',
-            openPanel === 'sandbox' ? 'bg-surface-hover' : 'hover:bg-surface-elevated',
+            'inline-flex h-10 items-center gap-2 rounded-md border px-2.5 text-xs transition-all duration-200 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai',
+            telemetry.sandboxEnforced
+              ? openPanel === 'sandbox'
+                ? 'border-emerald-500/45 bg-slate-800/85 shadow-md shadow-emerald-500/20'
+                : 'border-transparent hover:border-emerald-500/35 hover:bg-slate-800/60 hover:shadow-md hover:shadow-emerald-500/20'
+              : openPanel === 'sandbox'
+                ? 'border-red-500/45 bg-slate-800/85 shadow-md shadow-red-500/20'
+                : 'border-transparent hover:border-red-500/35 hover:bg-slate-800/60 hover:shadow-md hover:shadow-red-500/20',
           ].join(' ')}
         >
           {telemetry.sandboxEnforced ? (
@@ -123,8 +129,14 @@ export function Header({
           onClick={() => togglePanel('proxy')}
           aria-expanded={openPanel === 'proxy'}
           className={[
-            'hidden h-10 items-center gap-2 rounded-md px-2.5 text-xs transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai md:inline-flex',
-            openPanel === 'proxy' ? 'bg-surface-hover' : 'hover:bg-surface-elevated',
+            'hidden h-10 items-center gap-2 rounded-md border px-2.5 text-xs transition-all duration-200 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai md:inline-flex',
+            telemetry.proxyActive
+              ? openPanel === 'proxy'
+                ? 'border-emerald-500/45 bg-slate-800/85 shadow-md shadow-emerald-500/20'
+                : 'border-transparent hover:border-emerald-500/35 hover:bg-slate-800/60 hover:shadow-md hover:shadow-emerald-500/20'
+              : openPanel === 'proxy'
+                ? 'border-yellow-500/45 bg-slate-800/85 shadow-md shadow-yellow-500/20'
+                : 'border-transparent hover:border-yellow-500/35 hover:bg-slate-800/60 hover:shadow-md hover:shadow-yellow-500/20',
           ].join(' ')}
         >
           {telemetry.proxyActive ? (
@@ -153,8 +165,10 @@ export function Header({
           aria-expanded={openPanel === 'budget'}
           aria-label={`LLM Budget: $${telemetry.llmBudgetUsedUsd.toFixed(0)} din $${telemetry.llmBudgetLimitUsd.toFixed(0)} (${budgetPercent}%)`}
           className={[
-            'inline-flex h-10 items-center gap-2.5 rounded-md px-2.5 text-xs transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai',
-            openPanel === 'budget' ? 'bg-surface-hover' : 'hover:bg-surface-elevated',
+            'inline-flex h-10 items-center gap-2.5 rounded-md border px-2.5 text-xs transition-all duration-200 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai',
+            openPanel === 'budget'
+              ? 'border-blue-500/45 bg-slate-800/85 shadow-md shadow-blue-500/20'
+              : 'border-transparent hover:border-blue-500/35 hover:bg-slate-800/60 hover:shadow-md hover:shadow-blue-500/20',
           ].join(' ')}
         >
           <Cpu className={`h-4 w-4 shrink-0 ${budgetState.textClass}`} />
@@ -183,7 +197,7 @@ export function Header({
           <div
             role="dialog"
             aria-label="Detalii Sandbox"
-            className="animate-panel-enter absolute right-0 top-[calc(100%+8px)] w-80 rounded-lg border border-border-subtle bg-surface-elevated p-4 text-xs"
+            className="animate-panel-enter absolute right-0 top-[calc(100%+8px)] w-80 rounded-lg border border-slate-700/60 bg-slate-900/90 p-4 text-xs shadow-xl backdrop-blur-md"
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-border-subtle">
               <span className="font-display text-sm font-semibold text-ink-primary">
@@ -211,7 +225,7 @@ export function Header({
           <div
             role="dialog"
             aria-label="Detalii Recording Proxy"
-            className="animate-panel-enter absolute right-0 top-[calc(100%+8px)] w-80 rounded-lg border border-border-subtle bg-surface-elevated p-4 text-xs"
+            className="animate-panel-enter absolute right-0 top-[calc(100%+8px)] w-80 rounded-lg border border-slate-700/60 bg-slate-900/90 p-4 text-xs shadow-xl backdrop-blur-md"
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-border-subtle">
               <span className="font-display text-sm font-semibold text-ink-primary">
@@ -249,7 +263,7 @@ export function Header({
           <div
             role="dialog"
             aria-label="Control buget LLM"
-            className="animate-panel-enter absolute right-0 top-[calc(100%+8px)] w-80 rounded-lg border border-border-subtle bg-surface-elevated p-4 text-xs"
+            className="animate-panel-enter absolute right-0 top-[calc(100%+8px)] w-80 rounded-lg border border-slate-700/60 bg-slate-900/90 p-4 text-xs shadow-xl backdrop-blur-md"
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-border-subtle">
               <span className="font-display text-sm font-semibold text-ink-primary">

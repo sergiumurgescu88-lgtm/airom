@@ -48,6 +48,15 @@
     letter-spacing: 0.01em; /* subtle dark-mode optical compensation */
   }
 
+  body {
+    background-color: var(--color-canvas);
+    background-image:
+      radial-gradient(ellipse 65% 45% at 15% 0%, rgba(59, 130, 246, 0.09), transparent 60%),
+      radial-gradient(ellipse 55% 40% at 88% 8%, rgba(16, 185, 129, 0.07), transparent 58%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(15, 23, 42, 0.8), transparent 70%);
+    background-attachment: fixed;
+  }
+
   h1, h2, h3, h4 {
     font-family: var(--font-display);
     text-wrap: balance;
@@ -99,7 +108,51 @@
 }
 
 .animate-fade-in {
-  animation: artexFadeIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: artexFadeIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes artexSlideInRight {
+  from {
+    opacity: 0.9;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-in-right {
+  animation: artexSlideInRight 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes artexTerminalLine {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-terminal-line {
+  animation: artexTerminalLine 300ms ease-out both;
+}
+
+@keyframes artexDashFlow {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+.animate-anchor-flow {
+  animation: artexDashFlow 1.8s linear infinite;
+}
+
+.hud-inscope-ring {
+  filter: drop-shadow(0 0 7px rgba(16, 185, 129, 0.45));
 }
 
 /* Motion respect */

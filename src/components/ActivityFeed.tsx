@@ -8,12 +8,14 @@ import {
   ShieldAlert,
   UserCheck,
 } from 'lucide-react';
+import { ActivityRowSkeleton } from '@/src/components/Skeleton';
 import type { ActivityEvent, ActivitySeverity } from '@/src/data/overviewData';
 import type { RouteId } from '@/src/types/navigation';
 
 interface ActivityFeedProps {
   events: ActivityEvent[];
   onNavigate: (route: RouteId) => void;
+  isLoading?: boolean;
 }
 
 type FeedFilter = 'all' | 'critical' | 'ai' | 'approval' | 'scope';
@@ -57,7 +59,11 @@ const FEED_FILTERS: { id: FeedFilter; label: string }[] = [
   { id: 'scope', label: 'Scope' },
 ];
 
-export function ActivityFeed({ events, onNavigate }: ActivityFeedProps) {
+export function ActivityFeed({
+  events,
+  onNavigate,
+  isLoading = false,
+}: ActivityFeedProps) {
   const [filter, setFilter] = useState<FeedFilter>('all');
   const [expandedId, setExpandedId] = useState<string | null>(events[0]?.id ?? null);
 
@@ -70,10 +76,10 @@ export function ActivityFeed({ events, onNavigate }: ActivityFeedProps) {
   return (
     <section
       aria-labelledby="activity-feed-heading"
-      className="flex h-full flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface transition-colors duration-200 hover:border-border-strong"
+      className="flex h-full flex-col overflow-hidden rounded-lg border border-slate-700/50 bg-slate-900/80 backdrop-blur-md transition-all duration-200 hover:border-slate-600/70"
     >
       {/* Header */}
-      <div className="space-y-3 border-b border-border-subtle px-5 py-4">
+      <div className="space-y-3 border-b border-slate-700/50 px-5 py-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <Activity className="h-4 w-4 shrink-0 text-scope-in-text" />
@@ -120,7 +126,15 @@ export function ActivityFeed({ events, onNavigate }: ActivityFeedProps) {
 
       {/* Event list */}
       <div className="flex-1 divide-y divide-border-subtle overflow-y-auto max-h-[470px]">
-        {filteredEvents.length === 0 ? (
+        {isLoading ? (
+          <>
+            <ActivityRowSkeleton />
+            <ActivityRowSkeleton />
+            <ActivityRowSkeleton />
+            <ActivityRowSkeleton />
+            <ActivityRowSkeleton />
+          </>
+        ) : filteredEvents.length === 0 ? (
           <div className="flex h-48 flex-col items-center justify-center gap-2 px-6 text-center">
             <p className="text-sm font-medium text-ink-primary">
               Niciun eveniment în categoria selectată

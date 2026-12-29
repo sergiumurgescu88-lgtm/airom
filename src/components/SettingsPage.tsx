@@ -168,7 +168,7 @@ export function SettingsPage({
       </div>
 
       {/* SECTION 1: LLM Profiles (Failover & Rotation) */}
-      <section className="overflow-hidden rounded-lg border border-border-subtle bg-surface">
+      <section className="overflow-hidden rounded-lg border border-slate-700/50 bg-slate-900/80 backdrop-blur-md">
         <button
           type="button"
           onClick={() => toggleSection('llm')}
@@ -316,7 +316,7 @@ export function SettingsPage({
       </section>
 
       {/* SECTION 2: Budgets & Limits */}
-      <section className="overflow-hidden rounded-lg border border-border-subtle bg-surface">
+      <section className="overflow-hidden rounded-lg border border-slate-700/50 bg-slate-900/80 backdrop-blur-md">
         <button
           type="button"
           onClick={() => toggleSection('budgets')}
@@ -491,7 +491,7 @@ export function SettingsPage({
       </section>
 
       {/* SECTION 3: Noise Governor */}
-      <section className="overflow-hidden rounded-lg border border-border-subtle bg-surface">
+      <section className="overflow-hidden rounded-lg border border-slate-700/50 bg-slate-900/80 backdrop-blur-md">
         <button
           type="button"
           onClick={() => toggleSection('noise')}
@@ -529,10 +529,10 @@ export function SettingsPage({
 
                 const accentRing =
                   mode === 'quiet'
-                    ? 'border-scope-in/60 bg-scope-in-soft/30'
+                    ? 'border-emerald-500/60 bg-scope-in-soft/30 shadow-md shadow-emerald-500/20'
                     : mode === 'balanced'
-                      ? 'border-accent-ai/60 bg-accent-ai-soft/30'
-                      : 'border-scope-out/60 bg-scope-out-soft/30';
+                      ? 'border-blue-500/60 bg-accent-ai-soft/30 shadow-md shadow-blue-500/20'
+                      : 'border-red-500/60 bg-scope-out-soft/30 shadow-md shadow-red-500/20';
 
                 const accentText =
                   mode === 'quiet'
@@ -592,7 +592,7 @@ export function SettingsPage({
       </section>
 
       {/* SECTION 4: Security Posture */}
-      <section className="overflow-hidden rounded-lg border border-border-subtle bg-surface">
+      <section className="overflow-hidden rounded-lg border border-slate-700/50 bg-slate-900/80 backdrop-blur-md">
         <button
           type="button"
           onClick={() => toggleSection('security')}
@@ -738,7 +738,7 @@ export function SettingsPage({
       </section>
 
       {/* Bottom Save / Reset Action Bar */}
-      <div className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-surface px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-lg border border-slate-700/50 bg-slate-900/80 px-5 py-4 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between">
         <div className="text-xs text-ink-muted">
           {savedNotice ? (
             <span className="inline-flex items-center gap-1.5 font-medium text-scope-in-text">

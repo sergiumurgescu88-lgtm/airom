@@ -43,13 +43,13 @@ export function Sidebar({
       <aside
         aria-label="Navigație principală ARTEX"
         className={[
-          'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border-subtle bg-surface transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] lg:static lg:z-auto lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-slate-700/50 bg-slate-900/80 backdrop-blur-md transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] lg:static lg:z-auto lg:translate-x-0',
           mobileOpen ? 'translate-x-0 w-64' : '-translate-x-full w-64',
           collapsed ? 'lg:w-[72px]' : 'lg:w-64',
         ].join(' ')}
       >
         {/* Brand row */}
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-border-subtle px-4">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-700/50 px-4">
           <button
             type="button"
             onClick={() => handleSelect('overview')}
@@ -58,7 +58,7 @@ export function Sidebar({
               collapsed ? 'lg:mx-auto' : '',
             ].join(' ')}
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-surface-elevated text-accent-ai-text">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-blue-500/40 bg-slate-900/90 text-accent-ai-text shadow-md shadow-blue-500/20">
               <Shield className="h-4 w-4" strokeWidth={2} />
             </span>
             <span
@@ -123,10 +123,10 @@ export function Sidebar({
                       aria-current={isActive ? 'page' : undefined}
                       title={collapsed ? item.label : undefined}
                       className={[
-                        'flex w-full min-h-[40px] items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai whitespace-nowrap',
+                        'flex w-full min-h-[40px] items-center gap-3 rounded-md border px-3 py-2 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai whitespace-nowrap',
                         isActive
-                          ? 'bg-surface-hover text-ink-primary'
-                          : 'text-ink-secondary hover:bg-surface-elevated hover:text-ink-primary',
+                          ? 'border-blue-500/35 bg-slate-800/80 text-ink-primary shadow-md shadow-blue-500/20'
+                          : 'border-transparent text-ink-secondary hover:border-slate-700/50 hover:bg-slate-800/50 hover:text-ink-primary',
                         collapsed ? 'lg:justify-center lg:px-0' : '',
                       ].join(' ')}
                     >
@@ -170,13 +170,13 @@ export function Sidebar({
 
         {/* Bottom collapse restore trigger when collapsed on desktop */}
         {collapsed && (
-          <div className="hidden shrink-0 border-t border-border-subtle p-3 lg:flex lg:justify-center">
+          <div className="hidden shrink-0 border-t border-slate-700/50 p-3 lg:flex lg:justify-center">
             <button
               type="button"
               onClick={onToggleCollapse}
               aria-label="Extinde sidebar-ul"
               title="Extinde sidebar-ul"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-md text-ink-secondary transition-all duration-200 hover:bg-slate-800/70 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -186,7 +186,7 @@ export function Sidebar({
         {/* Quiet operator footer (no fake telemetry) */}
         <div
           className={[
-            'shrink-0 border-t border-border-subtle px-4 py-3 text-xs text-ink-muted',
+            'shrink-0 border-t border-slate-700/50 px-4 py-3 text-xs text-ink-muted',
             collapsed ? 'lg:hidden' : '',
           ].join(' ')}
         >

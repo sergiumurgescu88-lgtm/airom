@@ -112,20 +112,20 @@ export function FindingDetailDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
+      className="fixed inset-0 z-50 flex justify-end"
       role="dialog"
       aria-modal="true"
       aria-labelledby="finding-drawer-title"
     >
-      {/* Backdrop */}
+      {/* Backdrop: subtle darkening + blur */}
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="animate-fade-in absolute inset-0 bg-canvas/85 backdrop-blur-[2px]"
+        className="animate-fade-in absolute inset-0 bg-black/40 backdrop-blur-sm"
       />
 
-      {/* Wide 3-Column Drawer / Modal Panel */}
-      <div className="animate-panel-enter relative z-10 flex max-h-[92vh] w-full max-w-[1380px] flex-col overflow-hidden rounded-lg border border-border-strong bg-surface">
+      {/* Right Slide-In 3-Column Drawer Panel */}
+      <div className="animate-slide-in-right relative z-10 flex h-full w-full max-w-[1180px] flex-col overflow-hidden border-l border-slate-700/60 bg-slate-900/95 shadow-2xl backdrop-blur-md">
         {/* Top Bar */}
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-border-subtle px-5 py-4 sm:px-6">
           <div className="min-w-0 space-y-1.5">
@@ -256,7 +256,7 @@ export function FindingDetailDrawer({
                 type="button"
                 onClick={handleReplay}
                 disabled={isReplaying}
-                className="inline-flex h-9 items-center gap-2 rounded-md border border-accent-ai/60 bg-accent-ai-soft/50 px-3.5 text-xs font-medium text-accent-ai-text transition-colors hover:bg-accent-ai-soft/80 disabled:opacity-60 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+                className="inline-flex h-9 items-center gap-2 rounded-md border border-blue-500/55 bg-accent-ai-soft/50 px-3.5 text-xs font-medium text-accent-ai-text transition-all duration-200 hover:bg-accent-ai-soft/80 hover:shadow-md hover:shadow-blue-500/20 disabled:opacity-60 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
               >
                 {isReplaying ? (
                   <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -353,7 +353,7 @@ export function FindingDetailDrawer({
                 type="button"
                 onClick={() => onRunRetest(finding.id)}
                 disabled={isRetesting}
-                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-scope-in/55 bg-scope-in-soft/50 px-4 text-xs font-semibold text-scope-in-text transition-colors hover:bg-scope-in-soft/80 disabled:opacity-60 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-emerald-500/55 bg-scope-in-soft/50 px-4 text-xs font-semibold text-scope-in-text transition-all duration-200 hover:bg-scope-in-soft/80 hover:shadow-md hover:shadow-emerald-500/20 disabled:opacity-60 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${isRetesting ? 'animate-spin' : ''}`} />
                 <span>{isRetesting ? 'Se execută retest...' : 'Run Retest'}</span>

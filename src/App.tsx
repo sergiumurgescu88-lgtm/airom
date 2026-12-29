@@ -115,7 +115,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex min-h-screen bg-canvas text-ink-primary">
+    <div className="flex min-h-screen text-ink-primary">
       <Sidebar
         activeRoute={activeRoute}
         onSelectRoute={setActiveRoute}

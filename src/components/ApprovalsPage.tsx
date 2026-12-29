@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Edit3,
@@ -11,6 +11,8 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
+import { ApprovalCardSkeleton } from '@/src/components/Skeleton';
+import { simulateNetworkDelay } from '@/src/lib/utils';
 import type {
   ApprovalRequest,
   ApprovalStatus,
@@ -54,9 +56,20 @@ const STATUS_LABEL: Record<ApprovalStatus, { label: string; textClass: string }>
 
 export function ApprovalsPage({ items, onApprove, onDeny }: ApprovalsPageProps) {
   const [activeTab, setActiveTab] = useState<QueueTab>('pending');
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftCommand, setDraftCommand] = useState<string>('');
   const [browserHandedBack, setBrowserHandedBack] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    simulateNetworkDelay(800).then(() => {
+      if (active) setIsLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const pendingCount = useMemo(
     () => items.filter((item) => item.status === 'pending').length,
@@ -142,7 +155,13 @@ export function ApprovalsPage({ items, onApprove, onDeny }: ApprovalsPageProps) 
 
       {/* Queue Cards */}
       <section aria-label="Cereri blocate" className="space-y-4">
-        {visibleItems.length === 0 ? (
+        {isLoading ? (
+          <>
+            <ApprovalCardSkeleton />
+            <ApprovalCardSkeleton />
+            <ApprovalCardSkeleton />
+          </>
+        ) : visibleItems.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-border-subtle bg-surface px-6 py-14 text-center">
             <ShieldCheck className="h-7 w-7 text-scope-in-text" strokeWidth={1.8} />
             <div className="space-y-1">
@@ -177,7 +196,7 @@ export function ApprovalsPage({ items, onApprove, onDeny }: ApprovalsPageProps) 
             return (
               <article
                 key={item.id}
-                className="overflow-hidden rounded-lg border border-border-subtle bg-surface transition-colors duration-150 hover:border-border-strong"
+                className="overflow-hidden rounded-lg border border-slate-700/50 bg-slate-900/80 backdrop-blur-md transition-all duration-200 hover:border-slate-600/70"
               >
                 {/* Top metadata row */}
                 <div className="flex flex-col gap-3 border-b border-border-subtle px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -320,7 +339,7 @@ export function ApprovalsPage({ items, onApprove, onDeny }: ApprovalsPageProps) 
                     <button
                       type="button"
                       onClick={() => onApprove(item.id)}
-                      className="inline-flex h-9 items-center gap-2 rounded-md border border-scope-in/60 bg-scope-in-soft/60 px-4 text-xs font-semibold text-scope-in-text transition-colors hover:bg-scope-in-soft/90 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+                      className="inline-flex h-9 items-center gap-2 rounded-md border border-emerald-500/60 bg-scope-in-soft/60 px-4 text-xs font-semibold text-scope-in-text transition-all duration-200 hover:bg-scope-in-soft/90 hover:shadow-md hover:shadow-emerald-500/20 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
                     >
                       <CheckCircle2 className="h-4 w-4" />
                       <span>Approve</span>
@@ -329,7 +348,7 @@ export function ApprovalsPage({ items, onApprove, onDeny }: ApprovalsPageProps) 
                     <button
                       type="button"
                       onClick={() => onDeny(item.id)}
-                      className="inline-flex h-9 items-center gap-2 rounded-md border border-scope-out/60 bg-scope-out-soft/60 px-4 text-xs font-semibold text-scope-out-text transition-colors hover:bg-scope-out-soft/90 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+                      className="inline-flex h-9 items-center gap-2 rounded-md border border-red-500/60 bg-scope-out-soft/60 px-4 text-xs font-semibold text-scope-out-text transition-all duration-200 hover:bg-scope-out-soft/90 hover:shadow-md hover:shadow-red-500/20 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
                     >
                       <XCircle className="h-4 w-4" />
                       <span>Deny</span>
@@ -338,7 +357,7 @@ export function ApprovalsPage({ items, onApprove, onDeny }: ApprovalsPageProps) 
                     <button
                       type="button"
                       onClick={() => startModify(item)}
-                      className="inline-flex h-9 items-center gap-2 rounded-md border border-accent-ai/55 bg-accent-ai-soft/50 px-4 text-xs font-semibold text-accent-ai-text transition-colors hover:bg-accent-ai-soft/80 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+                      className="inline-flex h-9 items-center gap-2 rounded-md border border-blue-500/55 bg-accent-ai-soft/50 px-4 text-xs font-semibold text-accent-ai-text transition-all duration-200 hover:bg-accent-ai-soft/80 hover:shadow-md hover:shadow-blue-500/20 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
                     >
                       <Edit3 className="h-4 w-4" />
                       <span>Modify Command</span>
@@ -358,7 +377,7 @@ export function ApprovalsPage({ items, onApprove, onDeny }: ApprovalsPageProps) 
       {/* Bottom Section: Shared Browser Takeover Placeholder */}
       <section
         aria-labelledby="browser-takeover-heading"
-        className="overflow-hidden rounded-lg border border-border-subtle bg-surface"
+        className="overflow-hidden rounded-lg border border-slate-700/50 bg-slate-900/80 backdrop-blur-md"
       >
         <div className="flex flex-col gap-3 border-b border-border-subtle px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2.5 min-w-0">

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeftRight, GitBranch, Layers, Link2, RotateCcw } from 'lucide-react';
+import { ArrowLeftRight, GitBranch, Layers, Link2, Map as MapIcon, RotateCcw, X } from 'lucide-react';
 import {
   MOCK_ANCHOR_LINKS as ANCHOR_LINKS,
   MOCK_ASSET_GRAPH_EDGES as ASSET_GRAPH_EDGES,
@@ -49,6 +49,7 @@ export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
   const [activeTab, setActiveTab] = useState<GraphTab>('asset');
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all');
   const [showAnchors, setShowAnchors] = useState<boolean>(true);
+  const [showMinimap, setShowMinimap] = useState<boolean>(true);
   const [selectedNodeId, setSelectedNodeId] = useState<string>('ep-orders');
 
   const primaryNodes = activeTab === 'asset' ? ASSET_GRAPH_NODES : EXPLORATION_GRAPH_NODES;
@@ -177,9 +178,9 @@ export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
       </div>
 
       {/* Canvas Container */}
-      <section className="overflow-hidden rounded-lg border border-border-subtle bg-surface">
+      <section className="overflow-hidden rounded-lg border border-slate-700/50 bg-slate-900/80 backdrop-blur-md">
         {/* Toolbar */}
-        <div className="flex flex-col gap-3 border-b border-border-subtle px-5 py-3.5 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-3 border-b border-slate-700/50 px-5 py-3.5 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-wrap items-center gap-3">
             {/* Scope Filter */}
             <div
@@ -263,12 +264,13 @@ export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
           </div>
         </div>
 
-        {/* Graph Canvas — React Flow compatible node/edge architecture */}
+        {/* Graph Canvas — React Flow compatible HUD node/edge architecture */}
         {/* TODO: Integrare directă <ReactFlow nodes={primaryNodes} edges={primaryEdges} /> */}
-        <div className="overflow-x-auto bg-canvas">
+        <div className="relative bg-canvas">
+          <div className="overflow-x-auto pb-2 sm:pb-0">
           <svg
             className="min-w-[980px] w-full select-none"
-            viewBox={showAnchors ? '0 0 1165 425' : '0 0 885 425'}
+            viewBox={showAnchors ? '0 0 1165 505' : '0 0 885 505'}
             role="img"
             aria-label={
               activeTab === 'asset'
@@ -288,7 +290,7 @@ export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
             </defs>
             <rect
               width={showAnchors ? 1165 : 885}
-              height={425}
+              height={505}
               fill="url(#dual-graph-dots)"
             />
 
@@ -393,31 +395,35 @@ export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
                 const ctrlX = (x1 + x2) / 2;
 
                 return (
-                  <g key={link.id} opacity={visible ? (isHighlighted ? 1 : 0.35) : 0.08}>
+                  <g key={link.id} opacity={visible ? (isHighlighted ? 1 : 0.45) : 0.08}>
                     <path
                       d={`M ${x1} ${y1} C ${ctrlX} ${y1}, ${ctrlX} ${y2}, ${x2} ${y2}`}
                       fill="none"
                       stroke={link.scope === 'in-scope' ? '#60a5fa' : '#f87171'}
-                      strokeWidth={isHighlighted ? 1.9 : 1.2}
-                      strokeDasharray="5 4"
+                      strokeWidth={isHighlighted ? 2.1 : 1.35}
+                      strokeDasharray="7 5"
+                      className="animate-anchor-flow"
                     />
                     <circle
                       cx={x2}
                       cy={y2}
-                      r={isHighlighted ? 3.5 : 2.5}
+                      r={isHighlighted ? 3.8 : 2.6}
                       fill={link.scope === 'in-scope' ? '#60a5fa' : '#f87171'}
+                      className={isHighlighted ? 'animate-pulse' : undefined}
                     />
                   </g>
                 );
               })}
 
-            {/* Primary Graph Nodes */}
+            {/* Primary Graph Nodes (HUD style) */}
             {primaryNodes.map((node) => {
               const style = getScopeStyle(node.data.scope);
               const visible = isNodeVisible(node);
               const isSelected = node.id === selectedNode?.id;
+              const isInScope = node.data.scope === 'in-scope';
               const x = node.position.x - NODE_WIDTH / 2;
               const y = node.position.y - NODE_HEIGHT / 2;
+              const nodeOpacity = !visible ? 0.16 : isInScope ? 1 : 0.72;
 
               return (
                 <g
@@ -433,22 +439,41 @@ export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
                   }}
                   aria-label={`${node.data.label} (${node.data.layer}, ${style.label})`}
                   className="cursor-pointer outline-none"
-                  opacity={visible ? 1 : 0.18}
+                  opacity={nodeOpacity}
                 >
-                  {isSelected && (
+                  {/* In-Scope: discrete pulsing outer emerald ring with green shadow */}
+                  {isInScope && visible && (
                     <rect
-                      x={x - 4}
-                      y={y - 4}
-                      width={NODE_WIDTH + 8}
-                      height={NODE_HEIGHT + 8}
-                      rx={10}
+                      x={x - 5}
+                      y={y - 5}
+                      width={NODE_WIDTH + 10}
+                      height={NODE_HEIGHT + 10}
+                      rx={11}
                       fill="none"
-                      stroke={style.stroke}
-                      strokeWidth={1.3}
-                      strokeDasharray="4 3"
-                      opacity={0.75}
+                      stroke="#10b981"
+                      strokeWidth={isSelected ? 1.8 : 1.1}
+                      opacity={isSelected ? 0.9 : 0.55}
+                      className="animate-pulse hud-inscope-ring"
                     />
                   )}
+
+                  {/* Selected focus halo for Out-of-Scope nodes */}
+                  {!isInScope && isSelected && (
+                    <rect
+                      x={x - 5}
+                      y={y - 5}
+                      width={NODE_WIDTH + 10}
+                      height={NODE_HEIGHT + 10}
+                      rx={11}
+                      fill="none"
+                      stroke="#ef4444"
+                      strokeWidth={1.3}
+                      strokeDasharray="4 4"
+                      opacity={0.85}
+                    />
+                  )}
+
+                  {/* Node body: solid emerald for In-Scope, dashed red for Out-of-Scope */}
                   <rect
                     x={x}
                     y={y}
@@ -458,6 +483,7 @@ export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
                     fill={style.fill}
                     stroke={style.stroke}
                     strokeWidth={isSelected ? 2 : 1.4}
+                    strokeDasharray={isInScope ? undefined : '6 4'}
                   />
                   <text
                     x={node.position.x}
@@ -474,7 +500,7 @@ export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
                     x={node.position.x}
                     y={node.position.y + 13}
                     textAnchor="middle"
-                    fill={node.data.scope === 'in-scope' ? '#a7f3d0' : '#fecaca'}
+                    fill={isInScope ? '#a7f3d0' : '#fecaca'}
                     fontSize="10"
                     fontFamily="Public Sans, system-ui, sans-serif"
                   >
@@ -559,6 +585,96 @@ export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
                 );
               })}
           </svg>
+          </div>
+
+          {/* Interactive HUD Minimap in bottom-left corner */}
+          {showMinimap ? (
+            <div
+              aria-label="Minimap navigare graf"
+              className="hidden sm:block absolute bottom-3 left-3 w-48 overflow-hidden rounded-md border border-slate-700/60 bg-slate-900/90 shadow-lg backdrop-blur-md"
+            >
+              <div className="flex items-center justify-between border-b border-slate-700/50 px-2.5 py-1 text-[10px]">
+                <span className="inline-flex items-center gap-1 font-mono font-medium tracking-wider text-ink-secondary">
+                  <MapIcon className="h-3 w-3 text-accent-ai-text" />
+                  <span>MINIMAP</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowMinimap(false)}
+                  aria-label="Ascunde Minimap"
+                  className="rounded p-0.5 text-ink-muted hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-ai"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+              <svg
+                viewBox="0 0 885 385"
+                className="h-[82px] w-full bg-canvas/80 p-1"
+                role="img"
+                aria-label="Miniatură interactivă a grafului"
+              >
+                {/* Viewport frame indicator */}
+                <rect
+                  x={12}
+                  y={16}
+                  width={861}
+                  height={354}
+                  rx={6}
+                  fill="none"
+                  stroke="#334155"
+                  strokeWidth={2}
+                  strokeDasharray="10 6"
+                />
+                {primaryEdges.map((edge) => {
+                  const s = primaryById.get(edge.source);
+                  const t = primaryById.get(edge.target);
+                  if (!s || !t) return null;
+                  return (
+                    <line
+                      key={`mm-e-${edge.id}`}
+                      x1={s.position.x}
+                      y1={s.position.y}
+                      x2={t.position.x}
+                      y2={t.position.y}
+                      stroke="#475569"
+                      strokeWidth={3}
+                      opacity={0.7}
+                    />
+                  );
+                })}
+                {primaryNodes.map((node) => {
+                  const active = node.id === selectedNode?.id;
+                  const inScope = node.data.scope === 'in-scope';
+                  return (
+                    <rect
+                      key={`mm-n-${node.id}`}
+                      x={node.position.x - 42}
+                      y={node.position.y - 16}
+                      width={84}
+                      height={32}
+                      rx={5}
+                      fill={inScope ? '#10b981' : '#ef4444'}
+                      opacity={active ? 1 : inScope ? 0.65 : 0.45}
+                      stroke={active ? '#f1f5f9' : 'none'}
+                      strokeWidth={active ? 5 : 0}
+                      onClick={() => setSelectedNodeId(node.id)}
+                      className="cursor-pointer transition-opacity hover:opacity-100"
+                    />
+                  );
+                })}
+              </svg>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowMinimap(true)}
+              aria-label="Afișează Minimap"
+              className="hidden sm:inline-flex absolute bottom-3 left-3 items-center gap-1.5 rounded-md border border-slate-700/60 bg-slate-900/90 px-2.5 py-1.5 font-mono text-[10.5px] font-medium text-ink-secondary shadow-md backdrop-blur-md transition-colors hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+            >
+              <MapIcon className="h-3.5 w-3.5 text-accent-ai-text" />
+              <span>MINIMAP</span>
+            </button>
+          )}
         </div>
 
         {/* Selected Node Inspector Footer */}
