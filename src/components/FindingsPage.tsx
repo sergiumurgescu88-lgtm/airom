@@ -1,0 +1,450 @@
+import { useMemo, useState } from 'react';
+import {
+  CheckCircle2,
+  Eye,
+  HelpCircle,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+} from 'lucide-react';
+import { FindingDetailDrawer } from '@/src/components/FindingDetailDrawer';
+import { MOCK_FINDINGS } from '@/src/lib/mock-data';
+import type {
+  FindingRecord,
+  FindingSeverity,
+  FindingStatus,
+  RetestOutcome,
+} from '@/src/data/findingsData';
+
+const SEVERITY_BADGE: Record<FindingSeverity, string> = {
+  Critical: 'border-scope-out/50 bg-scope-out-soft/60 text-scope-out-text',
+  High: 'border-approval-pending/50 bg-approval-soft/60 text-approval-text',
+  Medium: 'border-accent-ai/50 bg-accent-ai-soft/60 text-accent-ai-text',
+  Low: 'border-border-strong bg-surface-elevated text-ink-secondary',
+};
+
+const STATUS_META: Record<
+  FindingStatus,
+  { icon: typeof ShieldAlert; textClass: string }
+> = {
+  Verified: { icon: ShieldAlert, textClass: 'text-scope-out-text' },
+  Fixed: { icon: CheckCircle2, textClass: 'text-scope-in-text' },
+  'Cannot Confirm': { icon: HelpCircle, textClass: 'text-approval-text' },
+};
+
+type SeverityFilter = 'all' | FindingSeverity;
+type StatusFilter = 'all' | FindingStatus;
+
+function getTimeLabel(): string {
+  return new Date().toLocaleTimeString('ro-RO', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+}
+
+export function FindingsPage() {
+  const [findings, setFindings] = useState<FindingRecord[]>(MOCK_FINDINGS);
+  const [search, setSearch] = useState('');
+  const [severityFilter, setSeverityFilter] = useState<SeverityFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
+  const [retestingId, setRetestingId] = useState<string | null>(null);
+
+  const selectedFinding = useMemo(
+    () => findings.find((item) => item.id === selectedFindingId) ?? null,
+    [findings, selectedFindingId],
+  );
+
+  const filteredFindings = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return findings.filter((item) => {
+      if (severityFilter !== 'all' && item.severity !== severityFilter) return false;
+      if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+      if (!query) return true;
+      return (
+        item.title.toLowerCase().includes(query) ||
+        item.asset.toLowerCase().includes(query) ||
+        item.id.toLowerCase().includes(query) ||
+        item.cwe.toLowerCase().includes(query)
+      );
+    });
+  }, [findings, search, severityFilter, statusFilter]);
+
+  const counts = useMemo(() => {
+    return {
+      total: findings.length,
+      verified: findings.filter((f) => f.status === 'Verified').length,
+      fixed: findings.filter((f) => f.status === 'Fixed').length,
+      cannotConfirm: findings.filter((f) => f.status === 'Cannot Confirm').length,
+    };
+  }, [findings]);
+
+  const handleRunRetest = (findingId: string) => {
+    if (retestingId) return;
+    setRetestingId(findingId);
+
+    window.setTimeout(() => {
+      setFindings((prev) =>
+        prev.map((item) => {
+          if (item.id !== findingId) return item;
+
+          const hasPriorStillRepro = item.retestHistory.some(
+            (h) => h.outcome === 'Still reproducible',
+          );
+
+          // Realistic Retest Loop progression:
+          // Initial Verification -> Still reproducible -> Fixed
+          let nextStatus: FindingStatus = item.status;
+          let outcome: RetestOutcome = 'Still reproducible';
+          let note =
+            'Proba repetată în sandbox confirmă comportamentul inițial.';
+
+          if (item.status === 'Fixed') {
+            nextStatus = 'Fixed';
+            outcome = 'Fixed';
+            note = 'Verificarea de regresie confirmă că remedierea este în continuare activă.';
+          } else if (hasPriorStillRepro || item.status === 'Cannot Confirm') {
+            nextStatus = 'Fixed';
+            outcome = 'Fixed';
+            note =
+              'Răspunsul HTTP corespunde profilului remediatic; payload-ul nu se mai reproduce.';
+          } else {
+            nextStatus = 'Verified';
+            outcome = 'Still reproducible';
+            note =
+              'Anomalia persistă pe instanța curentă. Recomandăm re-testare după aplicarea patch-ului.';
+          }
+
+          return {
+            ...item,
+            status: nextStatus,
+            retestHistory: [
+              {
+                id: `RH-${Date.now()}`,
+                timestamp: getTimeLabel(),
+                actor: 'Retest Runner',
+                outcome,
+                note,
+              },
+              ...item.retestHistory,
+            ],
+          };
+        }),
+      );
+      setRetestingId(null);
+    }, 650);
+  };
+
+  const handleUpdateStatus = (findingId: string, nextStatus: FindingStatus) => {
+    setFindings((prev) =>
+      prev.map((item) => {
+        if (item.id !== findingId || item.status === nextStatus) return item;
+        const outcome: RetestOutcome =
+          nextStatus === 'Fixed'
+            ? 'Fixed'
+            : nextStatus === 'Cannot Confirm'
+              ? 'Cannot Confirm'
+              : 'Still reproducible';
+
+        return {
+          ...item,
+          status: nextStatus,
+          retestHistory: [
+            {
+              id: `RH-${Date.now()}`,
+              timestamp: getTimeLabel(),
+              actor: 'Operator',
+              outcome,
+              note: `Status actualizat manual la ${nextStatus}.`,
+            },
+            ...item.retestHistory,
+          ],
+        };
+      }),
+    );
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-[1440px] space-y-6 px-4 py-6 md:px-8 md:py-8">
+      {/* Header & Summary Counters */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-xs text-ink-muted">
+            <span className="font-mono text-ink-secondary">/findings</span>
+            <span aria-hidden="true">·</span>
+            <span>Findings &amp; Evidence</span>
+          </div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-ink-primary">
+            Registru Vulnerabilități
+          </h1>
+          <p className="text-sm text-ink-secondary">
+            Click pe orice rând pentru a deschide dovezile verbatim, interfața Traffic Replay și ciclul Retest Loop.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 text-xs text-ink-muted whitespace-nowrap">
+          <span>
+            Total:{' '}
+            <strong className="font-mono tabular-nums text-ink-primary">
+              {counts.total}
+            </strong>
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            Verified:{' '}
+            <strong className="font-mono tabular-nums text-scope-out-text">
+              {counts.verified}
+            </strong>
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            Fixed:{' '}
+            <strong className="font-mono tabular-nums text-scope-in-text">
+              {counts.fixed}
+            </strong>
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            Cannot Confirm:{' '}
+            <strong className="font-mono tabular-nums text-approval-text">
+              {counts.cannotConfirm}
+            </strong>
+          </span>
+        </div>
+      </div>
+
+      {/* Filters Toolbar */}
+      <div className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-surface p-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative flex-1 max-w-md">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Caută după titlu, asset, ID sau CWE..."
+            aria-label="Caută vulnerabilități"
+            className="h-9 w-full rounded-md border border-border-subtle bg-canvas pl-9 pr-3 text-xs text-ink-primary placeholder:text-ink-muted focus:border-accent-ai focus:outline-none focus:ring-2 focus:ring-accent-ai/40"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Severity filter */}
+          <div
+            role="tablist"
+            aria-label="Filtru severitate"
+            className="flex flex-wrap items-center gap-0.5 rounded-md border border-border-subtle bg-canvas p-0.5"
+          >
+            {(['all', 'Critical', 'High', 'Medium', 'Low'] as SeverityFilter[]).map(
+              (sev) => {
+                const active = severityFilter === sev;
+                return (
+                  <button
+                    key={sev}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setSeverityFilter(sev)}
+                    className={[
+                      'rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai',
+                      active
+                        ? 'bg-surface-hover text-ink-primary'
+                        : 'text-ink-muted hover:text-ink-primary',
+                    ].join(' ')}
+                  >
+                    {sev === 'all' ? 'Toate' : sev}
+                  </button>
+                );
+              },
+            )}
+          </div>
+
+          {/* Status select */}
+          <select
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
+            aria-label="Filtru status"
+            className="h-9 rounded-md border border-border-subtle bg-canvas px-3 text-xs text-ink-primary focus:border-accent-ai focus:outline-none focus:ring-2 focus:ring-accent-ai/40"
+          >
+            <option value="all">Status: Toate</option>
+            <option value="Verified">Verified</option>
+            <option value="Fixed">Fixed</option>
+            <option value="Cannot Confirm">Cannot Confirm</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Advanced Findings Table */}
+      <div className="overflow-hidden rounded-lg border border-border-subtle bg-surface">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[820px] border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-border-subtle bg-surface-elevated text-ink-muted">
+                <th scope="col" className="px-4 py-3 font-medium whitespace-nowrap">
+                  Severitate
+                </th>
+                <th scope="col" className="px-4 py-3 font-medium">
+                  Titlu
+                </th>
+                <th scope="col" className="px-4 py-3 font-medium whitespace-nowrap">
+                  POE Level
+                </th>
+                <th scope="col" className="px-4 py-3 font-medium whitespace-nowrap">
+                  Status
+                </th>
+                <th scope="col" className="px-4 py-3 text-right font-medium whitespace-nowrap">
+                  Acțiuni
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border-subtle">
+              {filteredFindings.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-6 py-14 text-center">
+                    <p className="text-sm font-medium text-ink-primary">
+                      Nicio vulnerabilitate nu corespunde filtrelor curente
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearch('');
+                        setSeverityFilter('all');
+                        setStatusFilter('all');
+                      }}
+                      className="mt-3 rounded-md border border-border-strong bg-surface-elevated px-3.5 py-2 text-xs font-medium text-ink-primary hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+                    >
+                      Resetează filtrele
+                    </button>
+                  </td>
+                </tr>
+              ) : (
+                filteredFindings.map((item) => {
+                  const statusMeta = STATUS_META[item.status];
+                  const StatusIcon = statusMeta.icon;
+                  const isRowRetesting = retestingId === item.id;
+
+                  return (
+                    <tr
+                      key={item.id}
+                      onClick={() => setSelectedFindingId(item.id)}
+                      tabIndex={0}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          setSelectedFindingId(item.id);
+                        }
+                      }}
+                      className="cursor-pointer transition-all duration-200 hover:bg-surface-elevated focus-visible:bg-surface-elevated focus-visible:outline-none"
+                    >
+                      {/* Severitate (badge colorat) */}
+                      <td className="px-4 py-3.5 align-middle whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium ${SEVERITY_BADGE[item.severity]}`}
+                        >
+                          {item.severity}
+                        </span>
+                      </td>
+
+                      {/* Titlu */}
+                      <td className="px-4 py-3.5 align-middle">
+                        <div className="space-y-0.5">
+                          <p className="text-sm font-medium text-ink-primary">
+                            {item.title}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2 text-[11.5px] text-ink-muted">
+                            <span className="font-mono text-ink-secondary">{item.id}</span>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-mono truncate max-w-[260px]">
+                              {item.asset}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-mono">{item.cwe}</span>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* POE Level (Preponderance of Evidence) */}
+                      <td className="px-4 py-3.5 align-middle whitespace-nowrap">
+                        <div className="w-36 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                            <span className="font-medium text-ink-primary">
+                              {item.poeLevel}
+                            </span>
+                            <span className="font-mono tabular-nums text-ink-muted">
+                              {item.poeConfidence}%
+                            </span>
+                          </div>
+                          <div className="h-1 w-full overflow-hidden rounded-full bg-surface-hover">
+                            <div
+                              className={
+                                item.poeConfidence >= 85
+                                  ? 'h-full bg-scope-in'
+                                  : item.poeConfidence >= 65
+                                    ? 'h-full bg-accent-ai'
+                                    : 'h-full bg-approval-pending'
+                              }
+                              style={{ width: `${item.poeConfidence}%` }}
+                            />
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Status */}
+                      <td className="px-4 py-3.5 align-middle whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center gap-1.5 font-medium ${statusMeta.textClass}`}
+                        >
+                          <StatusIcon className="h-3.5 w-3.5 shrink-0" />
+                          <span>{item.status}</span>
+                        </span>
+                      </td>
+
+                      {/* Acțiuni */}
+                      <td className="px-4 py-3.5 align-middle text-right whitespace-nowrap">
+                        <div
+                          className="inline-flex items-center gap-2"
+                          onClick={(event) => event.stopPropagation()}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setSelectedFindingId(item.id)}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-subtle bg-canvas px-2.5 text-xs font-medium text-ink-primary transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+                          >
+                            <Eye className="h-3.5 w-3.5 text-ink-secondary" />
+                            <span>Detalii</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRunRetest(item.id)}
+                            disabled={Boolean(retestingId)}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-subtle bg-canvas px-2.5 text-xs font-medium text-ink-secondary transition-colors hover:border-scope-in/50 hover:text-scope-in-text disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+                          >
+                            <RefreshCw
+                              className={`h-3.5 w-3.5 ${isRowRetesting ? 'animate-spin text-scope-in-text' : ''}`}
+                            />
+                            <span>{isRowRetesting ? 'Retest...' : 'Retest'}</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* 3-Column Detail Drawer / Modal */}
+      <FindingDetailDrawer
+        finding={selectedFinding}
+        onClose={() => setSelectedFindingId(null)}
+        onRunRetest={handleRunRetest}
+        onUpdateStatus={handleUpdateStatus}
+        isRetesting={Boolean(selectedFinding && retestingId === selectedFinding.id)}
+      />
+    </div>
+  );
+}

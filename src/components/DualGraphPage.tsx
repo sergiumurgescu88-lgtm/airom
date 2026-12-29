@@ -1,0 +1,633 @@
+import { useMemo, useState } from 'react';
+import { ArrowLeftRight, GitBranch, Layers, Link2, RotateCcw } from 'lucide-react';
+import {
+  MOCK_ANCHOR_LINKS as ANCHOR_LINKS,
+  MOCK_ASSET_GRAPH_EDGES as ASSET_GRAPH_EDGES,
+  MOCK_ASSET_GRAPH_NODES as ASSET_GRAPH_NODES,
+  MOCK_ASSET_LAYERS as ASSET_LAYERS,
+  MOCK_EXPLORATION_GRAPH_EDGES as EXPLORATION_GRAPH_EDGES,
+  MOCK_EXPLORATION_GRAPH_NODES as EXPLORATION_GRAPH_NODES,
+  MOCK_EXPLORATION_LAYERS as EXPLORATION_LAYERS,
+} from '@/src/lib/mock-data';
+import type {
+  AnchorLink,
+  GraphNodeRecord,
+  ScopeState,
+} from '@/src/data/mock-graph-data';
+import type { RouteId } from '@/src/types/navigation';
+
+type GraphTab = 'asset' | 'exploration';
+type ScopeFilter = 'all' | ScopeState;
+
+interface DualGraphPageProps {
+  onNavigate: (route: RouteId) => void;
+}
+
+const NODE_WIDTH = 166;
+const NODE_HEIGHT = 58;
+const ANCHOR_PANEL_X = 965;
+const ANCHOR_NODE_WIDTH = 178;
+const ANCHOR_NODE_HEIGHT = 44;
+
+function getScopeStyle(scope: ScopeState) {
+  return scope === 'in-scope'
+    ? {
+        fill: '#064e3b',
+        stroke: '#10b981',
+        textClass: 'text-scope-in-text',
+        label: 'In-Scope',
+      }
+    : {
+        fill: '#450a0a',
+        stroke: '#ef4444',
+        textClass: 'text-scope-out-text',
+        label: 'Out-of-Scope',
+      };
+}
+
+export function DualGraphPage({ onNavigate }: DualGraphPageProps) {
+  const [activeTab, setActiveTab] = useState<GraphTab>('asset');
+  const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all');
+  const [showAnchors, setShowAnchors] = useState<boolean>(true);
+  const [selectedNodeId, setSelectedNodeId] = useState<string>('ep-orders');
+
+  const primaryNodes = activeTab === 'asset' ? ASSET_GRAPH_NODES : EXPLORATION_GRAPH_NODES;
+  const primaryEdges = activeTab === 'asset' ? ASSET_GRAPH_EDGES : EXPLORATION_GRAPH_EDGES;
+  const primaryLayers = activeTab === 'asset' ? ASSET_LAYERS : EXPLORATION_LAYERS;
+
+  const counterpartNodes =
+    activeTab === 'asset' ? EXPLORATION_GRAPH_NODES : ASSET_GRAPH_NODES;
+
+  const primaryById = useMemo(() => {
+    const map = new Map<string, GraphNodeRecord>();
+    primaryNodes.forEach((n) => map.set(n.id, n));
+    return map;
+  }, [primaryNodes]);
+
+  const counterpartById = useMemo(() => {
+    const map = new Map<string, GraphNodeRecord>();
+    counterpartNodes.forEach((n) => map.set(n.id, n));
+    return map;
+  }, [counterpartNodes]);
+
+  // Unique counterpart nodes referenced by anchors for the active tab
+  const anchoredCounterparts = useMemo(() => {
+    const ids = new Set<string>();
+    ANCHOR_LINKS.forEach((link) => {
+      ids.add(activeTab === 'asset' ? link.explorationNodeId : link.assetNodeId);
+    });
+    return Array.from(ids)
+      .map((id) => counterpartById.get(id))
+      .filter((item): item is GraphNodeRecord => Boolean(item));
+  }, [activeTab, counterpartById]);
+
+  const counterpartSlotY = useMemo(() => {
+    const map = new Map<string, number>();
+    const total = Math.max(1, anchoredCounterparts.length);
+    const usableHeight = 320;
+    const startY = 64;
+    const step = total > 1 ? usableHeight / (total - 1) : 0;
+    anchoredCounterparts.forEach((node, idx) => {
+      map.set(node.id, startY + idx * step);
+    });
+    return map;
+  }, [anchoredCounterparts]);
+
+  const selectedNode =
+    primaryById.get(selectedNodeId) ??
+    primaryNodes.find((n) => n.data.scope === 'in-scope') ??
+    primaryNodes[0];
+
+  const relatedAnchors: AnchorLink[] = useMemo(() => {
+    if (!selectedNode) return [];
+    return ANCHOR_LINKS.filter((link) =>
+      activeTab === 'asset'
+        ? link.assetNodeId === selectedNode.id
+        : link.explorationNodeId === selectedNode.id,
+    );
+  }, [activeTab, selectedNode]);
+
+  const isNodeVisible = (node: GraphNodeRecord) =>
+    scopeFilter === 'all' || node.data.scope === scopeFilter;
+
+  const handleSwitchTab = (tab: GraphTab, nextFocusNodeId?: string) => {
+    setActiveTab(tab);
+    if (nextFocusNodeId) {
+      setSelectedNodeId(nextFocusNodeId);
+    } else {
+      setSelectedNodeId(tab === 'asset' ? 'ep-orders' : 'find-sqli');
+    }
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-[1440px] space-y-6 px-4 py-6 md:px-8 md:py-8">
+      {/* Page Header */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-xs text-ink-muted">
+            <span className="font-mono text-ink-secondary">/graphs</span>
+            <span aria-hidden="true">·</span>
+            <span>Dual-Graph Architecture</span>
+          </div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-ink-primary">
+            Corelare Asset &amp; Exploration Graph
+          </h1>
+          <p className="text-sm text-ink-secondary">
+            Liniile punctate (<span className="text-accent-ai-text font-medium">Anchors</span>) leagă cauzal nodurile din Exploration Graph de asset-urile țintă din Asset Graph.
+          </p>
+        </div>
+
+        {/* Main 2-tab switcher: Asset Graph | Exploration Graph */}
+        <div
+          role="tablist"
+          aria-label="Tip graf ARTEX"
+          className="flex items-center gap-1 rounded-lg border border-border-subtle bg-surface p-1 shrink-0 self-start lg:self-auto"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'asset'}
+            onClick={() => handleSwitchTab('asset')}
+            className={[
+              'inline-flex h-9 items-center gap-2 rounded-md px-3.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai',
+              activeTab === 'asset'
+                ? 'bg-surface-hover text-ink-primary'
+                : 'text-ink-muted hover:text-ink-primary',
+            ].join(' ')}
+          >
+            <Layers className="h-3.5 w-3.5" />
+            <span>Asset Graph</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'exploration'}
+            onClick={() => handleSwitchTab('exploration')}
+            className={[
+              'inline-flex h-9 items-center gap-2 rounded-md px-3.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai',
+              activeTab === 'exploration'
+                ? 'bg-surface-hover text-ink-primary'
+                : 'text-ink-muted hover:text-ink-primary',
+            ].join(' ')}
+          >
+            <GitBranch className="h-3.5 w-3.5" />
+            <span>Exploration Graph</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Canvas Container */}
+      <section className="overflow-hidden rounded-lg border border-border-subtle bg-surface">
+        {/* Toolbar */}
+        <div className="flex flex-col gap-3 border-b border-border-subtle px-5 py-3.5 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Scope Filter */}
+            <div
+              role="tablist"
+              aria-label="Filtru scope noduri"
+              className="flex items-center gap-0.5 rounded-md border border-border-subtle bg-canvas p-0.5"
+            >
+              {(
+                [
+                  { id: 'all', label: 'Toate' },
+                  { id: 'in-scope', label: 'In-Scope' },
+                  { id: 'out-of-scope', label: 'Out-of-Scope' },
+                ] as { id: ScopeFilter; label: string }[]
+              ).map((item) => {
+                const active = scopeFilter === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setScopeFilter(item.id)}
+                    className={[
+                      'rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai',
+                      active
+                        ? 'bg-surface-hover text-ink-primary'
+                        : 'text-ink-muted hover:text-ink-primary',
+                    ].join(' ')}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Anchors toggle */}
+            <button
+              type="button"
+              onClick={() => setShowAnchors((prev) => !prev)}
+              aria-pressed={showAnchors}
+              className={[
+                'inline-flex h-8 items-center gap-2 rounded-md border px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai',
+                showAnchors
+                  ? 'border-accent-ai/60 bg-accent-ai-soft/50 text-accent-ai-text'
+                  : 'border-border-subtle bg-canvas text-ink-muted hover:text-ink-primary',
+              ].join(' ')}
+            >
+              <Link2 className="h-3.5 w-3.5" />
+              <span>Anchors ({ANCHOR_LINKS.length})</span>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 text-xs text-ink-muted">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span className="h-2.5 w-2.5 rounded-[2px] bg-scope-in" aria-hidden="true" />
+              <span>In-Scope</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span className="h-2.5 w-2.5 rounded-[2px] bg-scope-out" aria-hidden="true" />
+              <span>Out-of-Scope</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span
+                className="inline-block w-5 border-t-2 border-dashed border-accent-ai-text"
+                aria-hidden="true"
+              />
+              <span>Anchor cauzal</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setScopeFilter('all');
+                setShowAnchors(true);
+                setSelectedNodeId(activeTab === 'asset' ? 'ep-orders' : 'find-sqli');
+              }}
+              aria-label="Resetează filtrele grafului"
+              className="inline-flex h-7 w-7 items-center justify-center rounded text-ink-muted hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Graph Canvas — React Flow compatible node/edge architecture */}
+        {/* TODO: Integrare directă <ReactFlow nodes={primaryNodes} edges={primaryEdges} /> */}
+        <div className="overflow-x-auto bg-canvas">
+          <svg
+            className="min-w-[980px] w-full select-none"
+            viewBox={showAnchors ? '0 0 1165 425' : '0 0 885 425'}
+            role="img"
+            aria-label={
+              activeTab === 'asset'
+                ? 'Asset Graph: Company -> Root Domain -> Subdomain -> Endpoint'
+                : 'Exploration Graph: Goal -> Intent -> Fact -> Finding'
+            }
+          >
+            <defs>
+              <pattern
+                id="dual-graph-dots"
+                width="24"
+                height="24"
+                patternUnits="userSpaceOnUse"
+              >
+                <circle cx="1" cy="1" r="0.9" fill="#1e293b" />
+              </pattern>
+            </defs>
+            <rect
+              width={showAnchors ? 1165 : 885}
+              height={425}
+              fill="url(#dual-graph-dots)"
+            />
+
+            {/* Layer Column Headers */}
+            {primaryLayers.map((layerName, index) => {
+              const xCenters = [90, 305, 525, 755];
+              return (
+                <text
+                  key={layerName}
+                  x={xCenters[index]}
+                  y={30}
+                  textAnchor="middle"
+                  fill="#64748b"
+                  fontSize="11"
+                  fontFamily="JetBrains Mono, ui-monospace, monospace"
+                  fontWeight={500}
+                >
+                  {layerName}
+                </text>
+              );
+            })}
+
+            {showAnchors && (
+              <>
+                <line
+                  x1={862}
+                  y1={20}
+                  x2={862}
+                  y2={405}
+                  stroke="#1e293b"
+                  strokeWidth={1}
+                />
+                <text
+                  x={ANCHOR_PANEL_X + 75}
+                  y={30}
+                  textAnchor="middle"
+                  fill="#60a5fa"
+                  fontSize="11"
+                  fontFamily="JetBrains Mono, ui-monospace, monospace"
+                  fontWeight={500}
+                >
+                  {activeTab === 'asset'
+                    ? 'Anchored Exploration'
+                    : 'Anchored Assets'}
+                </text>
+              </>
+            )}
+
+            {/* Primary Hierarchy Edges */}
+            {primaryEdges.map((edge) => {
+              const source = primaryById.get(edge.source);
+              const target = primaryById.get(edge.target);
+              if (!source || !target) return null;
+
+              const visible = isNodeVisible(source) && isNodeVisible(target);
+              const connected =
+                edge.source === selectedNode?.id || edge.target === selectedNode?.id;
+
+              const x1 = source.position.x + NODE_WIDTH / 2;
+              const y1 = source.position.y;
+              const x2 = target.position.x - NODE_WIDTH / 2;
+              const y2 = target.position.y;
+              const midX = (x1 + x2) / 2;
+
+              return (
+                <path
+                  key={edge.id}
+                  d={`M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`}
+                  fill="none"
+                  stroke={
+                    connected && visible
+                      ? target.data.scope === 'in-scope'
+                        ? '#10b981'
+                        : '#ef4444'
+                      : '#334155'
+                  }
+                  strokeWidth={connected && visible ? 2 : 1.3}
+                  opacity={visible ? (connected ? 0.95 : 0.65) : 0.14}
+                />
+              );
+            })}
+
+            {/* Dotted ANCHOR Lines linking Exploration <-> Asset nodes */}
+            {showAnchors &&
+              ANCHOR_LINKS.map((link) => {
+                const primaryId =
+                  activeTab === 'asset' ? link.assetNodeId : link.explorationNodeId;
+                const counterpartId =
+                  activeTab === 'asset' ? link.explorationNodeId : link.assetNodeId;
+
+                const pNode = primaryById.get(primaryId);
+                const cy = counterpartSlotY.get(counterpartId);
+                if (!pNode || cy === undefined) return null;
+
+                const isHighlighted = primaryId === selectedNode?.id;
+                const visible = isNodeVisible(pNode);
+
+                const x1 = pNode.position.x + NODE_WIDTH / 2;
+                const y1 = pNode.position.y;
+                const x2 = ANCHOR_PANEL_X - 18;
+                const y2 = cy;
+                const ctrlX = (x1 + x2) / 2;
+
+                return (
+                  <g key={link.id} opacity={visible ? (isHighlighted ? 1 : 0.35) : 0.08}>
+                    <path
+                      d={`M ${x1} ${y1} C ${ctrlX} ${y1}, ${ctrlX} ${y2}, ${x2} ${y2}`}
+                      fill="none"
+                      stroke={link.scope === 'in-scope' ? '#60a5fa' : '#f87171'}
+                      strokeWidth={isHighlighted ? 1.9 : 1.2}
+                      strokeDasharray="5 4"
+                    />
+                    <circle
+                      cx={x2}
+                      cy={y2}
+                      r={isHighlighted ? 3.5 : 2.5}
+                      fill={link.scope === 'in-scope' ? '#60a5fa' : '#f87171'}
+                    />
+                  </g>
+                );
+              })}
+
+            {/* Primary Graph Nodes */}
+            {primaryNodes.map((node) => {
+              const style = getScopeStyle(node.data.scope);
+              const visible = isNodeVisible(node);
+              const isSelected = node.id === selectedNode?.id;
+              const x = node.position.x - NODE_WIDTH / 2;
+              const y = node.position.y - NODE_HEIGHT / 2;
+
+              return (
+                <g
+                  key={node.id}
+                  onClick={() => setSelectedNodeId(node.id)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedNodeId(node.id);
+                    }
+                  }}
+                  aria-label={`${node.data.label} (${node.data.layer}, ${style.label})`}
+                  className="cursor-pointer outline-none"
+                  opacity={visible ? 1 : 0.18}
+                >
+                  {isSelected && (
+                    <rect
+                      x={x - 4}
+                      y={y - 4}
+                      width={NODE_WIDTH + 8}
+                      height={NODE_HEIGHT + 8}
+                      rx={10}
+                      fill="none"
+                      stroke={style.stroke}
+                      strokeWidth={1.3}
+                      strokeDasharray="4 3"
+                      opacity={0.75}
+                    />
+                  )}
+                  <rect
+                    x={x}
+                    y={y}
+                    width={NODE_WIDTH}
+                    height={NODE_HEIGHT}
+                    rx={8}
+                    fill={style.fill}
+                    stroke={style.stroke}
+                    strokeWidth={isSelected ? 2 : 1.4}
+                  />
+                  <text
+                    x={node.position.x}
+                    y={node.position.y - 5}
+                    textAnchor="middle"
+                    fill="#f1f5f9"
+                    fontSize="11.5"
+                    fontFamily="JetBrains Mono, ui-monospace, monospace"
+                    fontWeight={600}
+                  >
+                    {node.data.label}
+                  </text>
+                  <text
+                    x={node.position.x}
+                    y={node.position.y + 13}
+                    textAnchor="middle"
+                    fill={node.data.scope === 'in-scope' ? '#a7f3d0' : '#fecaca'}
+                    fontSize="10"
+                    fontFamily="Public Sans, system-ui, sans-serif"
+                  >
+                    {node.data.subtitle}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Anchored Counterpart Nodes Strip on Right */}
+            {showAnchors &&
+              anchoredCounterparts.map((cNode) => {
+                const cy = counterpartSlotY.get(cNode.id);
+                if (cy === undefined) return null;
+
+                const isLinkedToSelected = ANCHOR_LINKS.some((link) =>
+                  activeTab === 'asset'
+                    ? link.assetNodeId === selectedNode?.id &&
+                      link.explorationNodeId === cNode.id
+                    : link.explorationNodeId === selectedNode?.id &&
+                      link.assetNodeId === cNode.id,
+                );
+                const cStyle = getScopeStyle(cNode.data.scope);
+                const x = ANCHOR_PANEL_X - 18;
+                const y = cy - ANCHOR_NODE_HEIGHT / 2;
+
+                return (
+                  <g
+                    key={cNode.id}
+                    onClick={() =>
+                      handleSwitchTab(
+                        activeTab === 'asset' ? 'exploration' : 'asset',
+                        cNode.id,
+                      )
+                    }
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleSwitchTab(
+                          activeTab === 'asset' ? 'exploration' : 'asset',
+                          cNode.id,
+                        );
+                      }
+                    }}
+                    aria-label={`Deschide ${cNode.data.label} în ${activeTab === 'asset' ? 'Exploration Graph' : 'Asset Graph'}`}
+                    className="cursor-pointer outline-none"
+                    opacity={isLinkedToSelected ? 1 : 0.62}
+                  >
+                    <rect
+                      x={x}
+                      y={y}
+                      width={ANCHOR_NODE_WIDTH}
+                      height={ANCHOR_NODE_HEIGHT}
+                      rx={7}
+                      fill="#0b1120"
+                      stroke={isLinkedToSelected ? cStyle.stroke : '#334155'}
+                      strokeWidth={isLinkedToSelected ? 1.8 : 1.1}
+                      strokeDasharray={isLinkedToSelected ? undefined : '3 2'}
+                    />
+                    <text
+                      x={x + 12}
+                      y={cy - 2}
+                      fill="#f1f5f9"
+                      fontSize="11"
+                      fontFamily="JetBrains Mono, ui-monospace, monospace"
+                      fontWeight={500}
+                    >
+                      {cNode.data.label}
+                    </text>
+                    <text
+                      x={x + 12}
+                      y={cy + 12}
+                      fill={cNode.data.scope === 'in-scope' ? '#34d399' : '#f87171'}
+                      fontSize="9.5"
+                      fontFamily="Public Sans, system-ui, sans-serif"
+                    >
+                      {cNode.data.layer} · {cStyle.label}
+                    </text>
+                  </g>
+                );
+              })}
+          </svg>
+        </div>
+
+        {/* Selected Node Inspector Footer */}
+        {selectedNode && (
+          <div className="grid grid-cols-1 gap-4 border-t border-border-subtle bg-surface px-5 py-4 lg:grid-cols-[1fr_auto] lg:items-center">
+            <div className="space-y-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-mono font-semibold text-ink-primary">
+                  {selectedNode.data.label}
+                </span>
+                <span className="text-ink-muted" aria-hidden="true">
+                  ·
+                </span>
+                <span className="text-ink-secondary">{selectedNode.data.layer}</span>
+                <span className="text-ink-muted" aria-hidden="true">
+                  ·
+                </span>
+                <span className={`font-medium ${getScopeStyle(selectedNode.data.scope).textClass}`}>
+                  {getScopeStyle(selectedNode.data.scope).label}
+                </span>
+                <span className="text-ink-muted" aria-hidden="true">
+                  ·
+                </span>
+                <span className="font-mono text-ink-muted">id: {selectedNode.id}</span>
+              </div>
+              <p className="text-xs leading-relaxed text-ink-secondary">
+                {selectedNode.data.details}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {relatedAnchors.slice(0, 2).map((link) => {
+                const targetId =
+                  activeTab === 'asset' ? link.explorationNodeId : link.assetNodeId;
+                const targetNode = counterpartById.get(targetId);
+                if (!targetNode) return null;
+                return (
+                  <button
+                    key={link.id}
+                    type="button"
+                    onClick={() =>
+                      handleSwitchTab(
+                        activeTab === 'asset' ? 'exploration' : 'asset',
+                        targetNode.id,
+                      )
+                    }
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-strong bg-surface-elevated px-3 text-xs font-medium text-ink-primary transition-colors hover:bg-surface-hover whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+                  >
+                    <ArrowLeftRight className="h-3.5 w-3.5 text-accent-ai-text" />
+                    <span>
+                      {link.relation}: <span className="font-mono">{targetNode.data.label}</span>
+                    </span>
+                  </button>
+                );
+              })}
+
+              {selectedNode.data.linkedTaskId && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('agents')}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-accent-ai/50 bg-accent-ai-soft/40 px-3 text-xs font-medium text-accent-ai-text transition-colors hover:bg-accent-ai-soft/70 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+                >
+                  <span>Deschide {selectedNode.data.linkedTaskId}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
