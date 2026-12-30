@@ -1,0 +1,39 @@
+[
+  {
+    "domain": "g4trade.com",
+    "addedAt": "2026-12-30T14:45:52.662Z",
+    "lastScan": "2026-12-30T14:45:52.662Z",
+    "baseline": {
+      "dns": [
+        "62.169.22.71"
+      ],
+      "httpStatus": 301,
+      "ports": {
+        "21": true,
+        "22": true,
+        "80": true,
+        "443": true
+      }
+    },
+    "alerts": []
+  },
+  {
+    "domain": "g4markets.com",
+    "addedAt": "2026-12-30T14:51:01.425Z",
+    "lastScan": "2026-12-30T14:51:01.425Z",
+    "baseline": {
+      "dns": [
+        "188.114.96.3",
+        "188.114.97.3"
+      ],
+      "httpStatus": 200,
+      "ports": {
+        "21": false,
+        "22": false,
+        "80": true,
+        "443": true
+      }
+    },
+    "alerts": []
+  }
+]

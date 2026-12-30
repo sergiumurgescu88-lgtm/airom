@@ -1,7 +1,15 @@
+import ApprovalsQueue from './components/ApprovalsQueue';
+import ScopeRules from './components/ScopeRules';
+import ToolsDocumentation from './components/ToolsDocumentation';
 import { useCallback, useEffect, useState } from 'react';
 import { ApprovalsPage } from '@/src/components/ApprovalsPage';
 import { CommandPalette } from '@/src/components/CommandPalette';
 import { DualGraphPage } from '@/src/components/DualGraphPage';
+import { EngagementsPage } from '@/src/components/EngagementsPage';
+import { ProxyTrafficPage } from '@/src/components/ProxyTrafficPage';
+import { ChatAIPage } from '@/src/components/ChatAIPage';
+import { TargetAnalyzerPage } from '@/src/components/TargetAnalyzerPage';
+import { SandboxPolicyPage } from '@/src/components/SandboxPolicyPage';
 import { FindingsPage } from '@/src/components/FindingsPage';
 import { Header } from '@/src/components/Header';
 import { OverviewPage } from '@/src/components/OverviewPage';
@@ -20,6 +28,7 @@ import type { ApprovalRequest } from '@/src/data/approvalsData';
 import type { SettingsState } from '@/src/data/settingsData';
 import { SSociety_NAV_ITEMS } from '@/src/data/step1Blueprint';
 import type { RouteId, SystemTelemetry } from '@/src/types/navigation';
+import type { ActivityEvent } from '@/src/data/overviewData';
 
 function getNowTime(): string {
   return new Date().toLocaleTimeString('ro-RO', {
@@ -39,6 +48,7 @@ export default function App() {
   const [settings, setSettings] = useState<SettingsState>(MOCK_SETTINGS);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [simulatedLogTrigger, setSimulatedLogTrigger] = useState(0);
+  const [liveEvents, setLiveEvents] = useState<ActivityEvent[]>([]);
 
   useEffect(() => {
     function handleGlobalKeyDown(event: KeyboardEvent) {
@@ -51,6 +61,45 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, []);
 
+
+  // === LIVE DATA: SSE + telemetry ===
+  useEffect(() => {
+    let active = true;
+    let eventSource: EventSource | null = null;
+    fetch('/api/telemetry').then(r => r.json()).then(data => {
+      if (!active) return;
+      setTelemetry(prev => ({ ...prev, ...data, llmModel: data.llmModel || prev.llmModel }));
+    }).catch(() => console.warn('[SSociety] API telemetry indisponibil'));
+    if (typeof EventSource !== 'undefined') {
+      eventSource = new EventSource('/api/sse');
+      eventSource.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type === 'telemetry_update') {
+            if (!active) return;
+            setTelemetry(prev => ({ ...prev, ...data, llmModel: data.llmModel || prev.llmModel }));
+          } else if (['worker_log','finding','approval','scope_event'].includes(data.type)) {
+            const sev = data.severity === 'critical' ? 'critical' : data.type === 'approval' ? 'approval' : data.type === 'scope_event' ? 'scope' : 'ai';
+            const ae: ActivityEvent = {
+              id: data.id || 'SSE-' + Date.now(),
+              timestamp: data.timestamp || new Date().toISOString(),
+              worker: data.worker || 'System',
+              message: data.message || data.title || data.action || 'Event',
+              target: data.host || data.target || 'N/A',
+              detail: data.detail || '',
+              severity: sev as any,
+              targetRoute: 'overview',
+              actionLabel: data.type,
+            };
+            setLiveEvents(prev => [ae, ...prev].slice(0, 50));
+          }
+        } catch (e) { console.error('[SSociety] SSE parse error:', e); }
+      };
+      eventSource.onerror = () => console.warn('[SSociety] SSE deconectat');
+    }
+    return () => { active = false; if (eventSource) eventSource.close(); };
+  }, []);
+  // === END LIVE DATA ===
   const handleSimulateNewLog = useCallback(() => {
     setActiveRoute('agents');
     setSimulatedLogTrigger((prev) => prev + 1);
@@ -183,11 +232,13 @@ export default function App() {
         <main className="flex-1 overflow-x-clip">
           <div key={activeRoute} className="animate-fade-in">
             {activeRoute === 'overview' ? (
-              <OverviewPage telemetry={telemetry} onNavigate={setActiveRoute} />
+              <OverviewPage telemetry={telemetry} onNavigate={setActiveRoute} liveEvents={liveEvents} />
             ) : activeRoute === 'graphs' ? (
               <ErrorBoundary moduleName="Dual Graphs">
                 <DualGraphPage onNavigate={setActiveRoute} />
               </ErrorBoundary>
+            ) : activeRoute === 'proxy' ? (
+              <ProxyTrafficPage />
             ) : activeRoute === 'findings' ? (
               <FindingsPage />
             ) : activeRoute === 'approvals' ? (
@@ -198,6 +249,12 @@ export default function App() {
               />
             ) : activeRoute === 'agents' ? (
               <TaskExecutionPage externalLogTrigger={simulatedLogTrigger} />
+            ) : activeRoute === 'sandbox' ? (
+              <SandboxPolicyPage />
+            ) : activeRoute === 'target' ? (
+              <TargetAnalyzerPage />
+            ) : activeRoute === 'chat' ? (
+              <ChatAIPage />
             ) : activeRoute === 'settings' ? (
               <SettingsPage
                 settings={settings}
@@ -205,8 +262,14 @@ export default function App() {
                 onChangeSettings={handleChangeSettings}
                 onChangeBudgetLimitUsd={handleUpdateBudgetLimit}
               />
+            ) : activeRoute === 'engagements' ? (
+              <EngagementsPage />
             ) : activeRoute === 'blueprint' ? (
               <Step1BlueprintView />
+            ) : activeRoute === 'scope' ? (
+              <ScopeRules />
+            ) : activeRoute === 'tools' ? (
+              <ToolsDocumentation />
             ) : (
               <RoutePlaceholder
                 item={currentItem}

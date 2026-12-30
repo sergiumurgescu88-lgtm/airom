@@ -10,9 +10,10 @@ import type { RouteId, SystemTelemetry } from '@/src/types/navigation';
 interface OverviewPageProps {
   telemetry: SystemTelemetry;
   onNavigate: (route: RouteId) => void;
+  liveEvents?: ActivityEvent[];
 }
 
-export function OverviewPage({ telemetry, onNavigate }: OverviewPageProps) {
+export function OverviewPage({ telemetry, onNavigate, liveEvents }: OverviewPageProps) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -41,7 +42,14 @@ export function OverviewPage({ telemetry, onNavigate }: OverviewPageProps) {
         ? { label: 'Warning', textClass: 'text-approval-text', barClass: 'bg-approval-pending' }
         : { label: 'Nominal', textClass: 'text-accent-ai-text', barClass: 'bg-accent-ai' };
 
-  const scopeCoveragePercent = 78.4;
+  const scopeCoveragePercent = telemetry.scopeEndpointsTested && telemetry.scopeEndpointsTotal
+    ? (telemetry.scopeEndpointsTested / telemetry.scopeEndpointsTotal) * 100
+    : 78.4;
+  const scopeTested = telemetry.scopeEndpointsTested ?? 31;
+  const scopeTotal = telemetry.scopeEndpointsTotal ?? 40;
+  const activeTasks = telemetry.activeTasks ?? 14;
+  const verifiedFindings = telemetry.verifiedFindings ?? 7;
+  const criticalFindings = telemetry.criticalFindings ?? 2;
 
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-6 px-4 py-6 md:px-8 md:py-8">
@@ -87,7 +95,7 @@ export function OverviewPage({ telemetry, onNavigate }: OverviewPageProps) {
           </div>
           <div className="flex items-baseline justify-between gap-2">
             <span className="font-display text-3xl font-bold tracking-tight tabular-nums text-ink-primary">
-              14
+              {activeTasks}
             </span>
             <span className="inline-flex items-center gap-1 text-xs font-medium text-accent-ai-text">
               AI Processing
@@ -111,10 +119,10 @@ export function OverviewPage({ telemetry, onNavigate }: OverviewPageProps) {
           </div>
           <div className="flex items-baseline justify-between gap-2">
             <span className="font-display text-3xl font-bold tracking-tight tabular-nums text-ink-primary">
-              7
+              {verifiedFindings}
             </span>
             <span className="inline-flex items-center gap-1 text-xs font-medium text-scope-out-text">
-              2 Critical
+              {criticalFindings} Critical
               <ArrowUpRight className="h-3.5 w-3.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
             </span>
           </div>
@@ -151,7 +159,7 @@ export function OverviewPage({ telemetry, onNavigate }: OverviewPageProps) {
             </div>
           </div>
           <p className="text-xs text-ink-muted tabular-nums">
-            31 / 40 endpoint-uri autorizate
+            {scopeTested} / {scopeTotal} endpoint-uri autorizate
           </p>
         </button>
 
@@ -204,7 +212,7 @@ export function OverviewPage({ telemetry, onNavigate }: OverviewPageProps) {
         </div>
         <div className="lg:col-span-5 xl:col-span-4">
           <ActivityFeed
-            events={MOCK_ACTIVITY_EVENTS}
+            events={liveEvents && liveEvents.length > 0 ? liveEvents : MOCK_ACTIVITY_EVENTS}
             onNavigate={onNavigate}
             isLoading={isLoading}
           />

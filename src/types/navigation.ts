@@ -11,6 +11,9 @@ export type RouteId =
   | 'proxy'
   | 'findings'
   | 'sandbox'
+  | 'tools'
+  | 'target'
+  | 'chat'
   | 'settings';
 
 export type NavGroup = 'Platform' | 'Operations' | 'Governance';

@@ -10,6 +10,9 @@ import {
   Settings,
   ShieldCheck,
   UserCheck,
+  Wrench,
+  Target,
+  MessageSquare,
 } from 'lucide-react';
 import type { NavItem } from '@/src/types/navigation';
 
@@ -107,6 +110,33 @@ export const SSociety_NAV_ITEMS: NavItem[] = [
     icon: ShieldCheck,
     plannedStep: 'Pasul 5',
     summary: 'Politici de izolare container, limite egress și reguli de protecție a rețelei.',
+  },
+  {
+    id: 'tools',
+    label: 'Tools & Capabilities',
+    path: '/tools',
+    group: 'Governance',
+    icon: Wrench,
+    plannedStep: 'Pasul 6',
+    summary: 'Documentație completă pentru cele 94 de tool-uri de sistem, descrieri și legături cu agenții autonomi.',
+  },
+  {
+    id: 'target',
+    label: 'Target Analyzer',
+    path: '/target',
+    group: 'Operations',
+    icon: Target,
+    plannedStep: 'Pasul 7',
+    summary: 'Analiză completă a infrastructurii țintă — DNS, HTTP, porturi, WHOIS și security headers în timp real.',
+  },
+  {
+    id: 'chat',
+    label: 'Chat AI',
+    path: '/chat',
+    group: 'Operations',
+    icon: MessageSquare,
+    plannedStep: 'Pasul 8',
+    summary: 'Asistent AI local (qwen2.5-coder:7b) — chat privat, zero cost, fără cloud.',
   },
   {
     id: 'settings',

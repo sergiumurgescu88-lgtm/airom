@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   AlertTriangle,
   ArrowDown,
@@ -95,6 +95,17 @@ export function SettingsPage({
     noise: true,
     security: true,
   });
+  const [apiStatus, setApiStatus] = useState<'checking'|'online'|'offline'>('checking');
+  const [testResult, setTestResult] = useState<string | null>(null);
+  const [testLoading, setTestLoading] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/health')
+      .then(r => r.json())
+      .then(() => setApiStatus('online'))
+      .catch(() => setApiStatus('offline'));
+  }, []);
+
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   const toggleSection = (key: SectionKey) => {
@@ -126,6 +137,36 @@ export function SettingsPage({
         p.id === id ? { ...p, model } : p,
       ),
     });
+  };
+
+
+  const testOllamaConnection = async (providerId: string) => {
+    const provider = settings.providers.find((p) => p.id === providerId);
+    if (!provider) return;
+    setTestLoading(true);
+    setTestResult(null);
+    try {
+      const res = await fetch('/api/ollama/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: provider.model,
+          messages: [{ role: 'user', content: 'Say hello in exactly 3 words.' }],
+          options: { num_predict: 20 },
+        }),
+      });
+      const data = await res.json();
+      if (data.error) {
+        setTestResult(`❌ Eroare: ${data.error}`);
+      } else {
+        const reply = data.message?.content || '(fără răspuns)';
+        setTestResult(`✅ ${provider.name} (${provider.model}): "${reply}"`);
+      }
+    } catch (err: any) {
+      setTestResult(`❌ Eroare rețea: ${err.message || err}`);
+    } finally {
+      setTestLoading(false);
+    }
   };
 
   const handleSave = () => {
@@ -234,6 +275,12 @@ export function SettingsPage({
                   );
                 })}
               </div>
+              {/* Test result display */}
+              {testResult && (
+                <div className="mt-4 rounded-md border border-border-subtle bg-canvas px-3 py-2 text-xs font-mono text-ink-secondary">
+                  {testResult}
+                </div>
+              )}
             </div>
 
             {/* Provider priority list */}
@@ -307,6 +354,15 @@ export function SettingsPage({
                       label={`Activează ${provider.name}`}
                       tone="blue"
                     />
+                    {/* Test Connection button */}
+                    <button
+                      type="button"
+                      onClick={() => testOllamaConnection(provider.id)}
+                      disabled={testLoading}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-accent-ai/50 bg-accent-ai/20 px-2.5 py-1 text-xs font-medium text-accent-ai-text transition-all hover:bg-accent-ai/30 disabled:opacity-50"
+                    >
+                      {testLoading ? '⏳' : '▶'} Test
+                    </button>
                   </div>
                 </div>
               ))}
