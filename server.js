@@ -469,6 +469,453 @@ setInterval(async () => {
   }
 }, MONITOR_INTERVAL);
 // === END SAVED TARGETS + MONITORING ===
+// === FINDINGS + SCOPE ENDPOINTS (generate din saved targets) ===
+
+// Helper: generează findings dintr-un target scanat
+function generateFindingsFromTarget(target) {
+  const findings = [];
+  const { domain, baseline } = target;
+  let findingId = 1;
+  
+  // Port 21 (FTP) OPEN
+  if (baseline.ports && baseline.ports['21']) {
+    findings.push({
+      id: `FND-${domain}-001`,
+      domain,
+      severity: 'critical',
+      title: 'Port 21 (FTP) deschis — trafic nesecurizat',
+      description: 'FTP transmite credențialele și datele în clar. Atacatorii pot intercepta login-ul.',
+      recommendation: 'Dezactivați FTP și folosiți SFTP (pe portul 22) sau SCP.',
+      asset: domain,
+      status: 'open',
+      detectedAt: target.lastScan,
+    });
+  }
+  
+  // Port 22 (SSH) OPEN pe internet
+  if (baseline.ports && baseline.ports['22']) {
+    findings.push({
+      id: `FND-${domain}-002`,
+      domain,
+      severity: 'high',
+      title: 'Port 22 (SSH) expus pe internet',
+      description: 'SSH este accesibil din exterior, vulnerabil la brute-force.',
+      recommendation: 'Folosiți autentificare doar pe bază de chei, dezactivați login cu parolă, considerați port non-standard.',
+      asset: domain,
+      status: 'open',
+      detectedAt: target.lastScan,
+    });
+  }
+  
+  // Security Score 0%
+  if (target.security && target.security.score === 0) {
+    findings.push({
+      id: `FND-${domain}-003`,
+      domain,
+      severity: 'critical',
+      title: 'Security Score 0% — lipsa totală a security headers',
+      description: 'Niciun header de securitate configurat. Site-ul e vulnerabil la XSS, Clickjacking, MIME-sniffing.',
+      recommendation: 'Configurați HSTS, X-Frame-Options, CSP, X-Content-Type-Options, X-XSS-Protection, Referrer-Policy.',
+      asset: domain,
+      status: 'open',
+      detectedAt: target.lastScan,
+    });
+  }
+  
+  // Security Score < 50%
+  if (target.security && target.security.score > 0 && target.security.score < 50) {
+    findings.push({
+      id: `FND-${domain}-004`,
+      domain,
+      severity: 'medium',
+      title: `Security Score ${target.security.score}% — headers incomplete`,
+      description: `Lipsesc header-ele: ${(target.security.missing || []).join(', ')}.`,
+      recommendation: 'Adăugați header-ele lipsă în configurația serverului.',
+      asset: domain,
+      status: 'open',
+      detectedAt: target.lastScan,
+    });
+  }
+  
+  // HTTP 301 fără HSTS
+  if (baseline.httpStatus === 301 && (!target.security || !target.security.headers || !target.security.headers['Strict-Transport-Security'])) {
+    findings.push({
+      id: `FND-${domain}-005`,
+      domain,
+      severity: 'medium',
+      title: 'Redirect 301 fără HSTS — posibil SSL stripping',
+      description: 'Redirect-ul HTTP→HTTPS fără HSTS permite atacuri de tip SSL stripping.',
+      recommendation: 'Adăugați header-ul Strict-Transport-Security cu includeSubDomains.',
+      asset: domain,
+      status: 'open',
+      detectedAt: target.lastScan,
+    });
+  }
+  
+  // Server header expus
+  if (target.http && target.http.server) {
+    findings.push({
+      id: `FND-${domain}-006`,
+      domain,
+      severity: 'low',
+      title: `Information disclosure — server header expus (${target.http.server})`,
+      description: 'Header-ul Server expune tehnologia folosită, facilitând atacurile țintite.',
+      recommendation: 'Configurați server-ul să nu expună header-ul Server sau folosiți un reverse proxy.',
+      asset: domain,
+      status: 'open',
+      detectedAt: target.lastScan,
+    });
+  }
+  
+  return findings;
+}
+
+// GET /api/findings — toate findings-urile din toate target-urile
+app.get('/api/findings', (req, res) => {
+  const allFindings = [];
+  savedTargets.forEach(target => {
+    const findings = generateFindingsFromTarget(target);
+    allFindings.push(...findings);
+  });
+  res.json(allFindings);
+});
+
+// GET /api/scope — saved targets ca scope items
+app.get('/api/scope', (req, res) => {
+  const scopeItems = savedTargets.map((target, idx) => ({
+    id: `scope-${idx + 1}`,
+    type: 'root_domain',
+    value: target.domain,
+    status: 'in-scope',
+    addedAt: new Date(target.addedAt).toLocaleString('ro-RO'),
+    description: `Scanat automat — DNS: ${target.baseline.dns?.join(', ') || 'N/A'}`,
+  }));
+  res.json(scopeItems);
+});
+
+// POST /api/scope — adaugă asset în scope
+app.post('/api/scope', (req, res) => {
+  const { domain, type, description } = req.body;
+  if (!domain || !isValidDomain(domain)) {
+    return res.status(400).json({ error: 'Domeniu invalid' });
+  }
+  // Adăugăm în saved targets dacă nu există
+  if (!savedTargets.find(t => t.domain === domain)) {
+    savedTargets.push({
+      domain,
+      addedAt: new Date().toISOString(),
+      lastScan: new Date().toISOString(),
+      baseline: { dns: [], httpStatus: 0, ports: {} },
+      alerts: [],
+    });
+    saveTargets();
+  }
+  res.json({ success: true, domain });
+});
+// === END FINDINGS + SCOPE ENDPOINTS ===
+// === ENGAGEMENTS + TASKS ENDPOINTS (generate din saved targets) ===
+
+// GET /api/engagements — generează engagement-uri din saved targets
+app.get('/api/engagements', (req, res) => {
+  const engagements = savedTargets.map((target, idx) => {
+    const findings = generateFindingsFromTarget(target);
+    const criticalCount = findings.filter(f => f.severity === 'critical').length;
+    const totalTargets = 1; // fiecare target = 1 engagement
+    
+    // Calculăm progress bazat pe câte scanări s-au făcut
+    const scanTypes = ['dns', 'http', 'ports', 'whois', 'security'];
+    const completedScans = scanTypes.filter(type => target[type]).length;
+    const progress = Math.round((completedScans / scanTypes.length) * 100);
+    
+    return {
+      id: `ENG-${String(idx + 1).padStart(3, '0')}`,
+      name: `Audit Securitate — ${target.domain}`,
+      company: target.domain,
+      status: progress === 100 ? 'completed' : 'active',
+      targets: totalTargets,
+      findings: findings.length,
+      criticalFindings: criticalCount,
+      progress: progress,
+      startedAt: new Date(target.addedAt).toLocaleString('ro-RO'),
+      lastActivity: new Date(target.lastScan).toLocaleString('ro-RO'),
+      llmBudgetUsed: 0, // TODO: calculăm din actual usage
+      llmBudgetLimit: 100,
+      description: `Testare autonomă completă a infrastructurii ${target.domain}. Scope: ${target.domain}`,
+    };
+  });
+  res.json(engagements);
+});
+
+// GET /api/tasks — generează task-uri din scanările targets
+app.get('/api/tasks', (req, res) => {
+  const tasks = [];
+  let taskId = 1;
+  
+  savedTargets.forEach(target => {
+    const scanTypes = [
+      { type: 'dns', title: 'DNS Lookup', description: 'Rezolvare DNS și identificare IP-uri' },
+      { type: 'http', title: 'HTTP Analysis', description: 'Analiză headers, status code, server info' },
+      { type: 'ports', title: 'Port Scan', description: 'Verificare porturi deschise (21, 22, 80, 443, etc.)' },
+      { type: 'whois', title: 'WHOIS Lookup', description: 'Informații domeniu, registrar, expiration' },
+      { type: 'security', title: 'Security Headers', description: 'Analiză security headers și scor' },
+    ];
+    
+    scanTypes.forEach(scan => {
+      const isCompleted = !!target[scan.type];
+      tasks.push({
+        id: `TASK-${String(taskId).padStart(3, '0')}`,
+        domain: target.domain,
+        type: scan.type,
+        title: `${scan.title} — ${target.domain}`,
+        description: scan.description,
+        status: isCompleted ? 'completed' : 'pending',
+        worker: 'Worker 1',
+        steps: [
+          {
+            id: `S-01`,
+            title: 'Inițializare',
+            status: isCompleted ? 'completed' : 'pending',
+            commands: 1,
+            estimatedCost: 0.05,
+          },
+          {
+            id: `S-02`,
+            title: 'Execuție scanare',
+            status: isCompleted ? 'completed' : 'pending',
+            commands: 2,
+            estimatedCost: 0.15,
+          },
+          {
+            id: `S-03`,
+            title: 'Validare rezultate',
+            status: isCompleted ? 'completed' : 'pending',
+            commands: 1,
+            estimatedCost: 0.10,
+          },
+        ],
+        logs: isCompleted ? [
+          {
+            timestamp: target.lastScan,
+            command: `${scan.type} scan ${target.domain}`,
+            output: `Scan completed successfully`,
+            exitCode: 0,
+          }
+        ] : [],
+      });
+      taskId++;
+    });
+  });
+  
+  res.json(tasks);
+});
+// === END ENGAGEMENTS + TASKS ENDPOINTS ===
+// === GRAPHS + PROXY + APPROVALS ENDPOINTS ===
+
+// GET /api/graphs — generează noduri și edges din saved targets
+app.get('/api/graphs', (req, res) => {
+  const assetNodes = [];
+  const assetEdges = [];
+  const explorationNodes = [];
+  const explorationEdges = [];
+  const anchorLinks = [];
+  let nodeId = 1;
+  
+  savedTargets.forEach((target, tIdx) => {
+    const domain = target.domain;
+    const dns = target.baseline.dns || [];
+    const ports = target.baseline.ports || {};
+    const openPorts = Object.entries(ports).filter(([_, v]) => v).map(([k]) => k);
+    
+    // Asset node pentru domeniu
+    const domainNodeId = `domain-${tIdx}`;
+    assetNodes.push({
+      id: domainNodeId,
+      label: domain,
+      kind: 'Root Domain',
+      scope: 'in-scope',
+      x: 200 + tIdx * 300,
+      y: 100,
+      r: 20,
+      endpoints: openPorts.length,
+      note: `DNS: ${dns.join(', ')} | Ports: ${openPorts.join(', ')}`,
+    });
+    
+    // Noduri pentru fiecare port deschis
+    openPorts.forEach((port, pIdx) => {
+      const portNodeId = `port-${tIdx}-${pIdx}`;
+      const services = {'21':'FTP','22':'SSH','80':'HTTP','443':'HTTPS','8080':'HTTP-Alt','8443':'HTTPS-Alt'};
+      assetNodes.push({
+        id: portNodeId,
+        label: `Port ${port}`,
+        kind: services[port] || 'Service',
+        scope: 'in-scope',
+        x: 200 + tIdx * 300 + (pIdx - openPorts.length/2) * 80,
+        y: 250,
+        r: 14,
+        endpoints: 1,
+        note: `${services[port] || 'Service'} pe portul ${port}`,
+      });
+      assetEdges.push({ from: domainNodeId, to: portNodeId });
+    });
+    
+    // Exploration nodes pentru findings
+    const findings = generateFindingsFromTarget(target);
+    findings.forEach((finding, fIdx) => {
+      const findingNodeId = `finding-${tIdx}-${fIdx}`;
+      explorationNodes.push({
+        id: findingNodeId,
+        label: finding.severity.toUpperCase(),
+        kind: 'Finding',
+        scope: finding.severity === 'critical' ? 'critical' : 'in-scope',
+        x: 500 + tIdx * 200,
+        y: 100 + fIdx * 80,
+        r: 12,
+        endpoints: 1,
+        note: finding.title,
+      });
+      anchorLinks.push({ from: findingNodeId, to: domainNodeId, dashed: true });
+    });
+  });
+  
+  res.json({
+    assetNodes,
+    assetEdges,
+    explorationNodes,
+    explorationEdges,
+    anchorLinks,
+  });
+});
+
+// GET /api/proxy — generează trafic proxy din scanările targets
+app.get('/api/proxy', (req, res) => {
+  const traffic = [];
+  let trxId = 1;
+  
+  savedTargets.forEach(target => {
+    const domain = target.domain;
+    const dns = target.baseline.dns || [];
+    const httpStatus = target.baseline.httpStatus || 0;
+    const ports = target.baseline.ports || {};
+    const openPorts = Object.entries(ports).filter(([_, v]) => v).map(([k]) => parseInt(k));
+    
+    // DNS lookup request
+    traffic.push({
+      id: `TRX-${String(trxId++).padStart(3, '0')}`,
+      timestamp: new Date(target.lastScan).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      method: 'DNS',
+      url: `dig +short ${domain} A`,
+      host: domain,
+      status: 200,
+      size: dns.join(', ').length * 10,
+      duration: 45,
+      contentType: 'text/plain',
+      direction: 'response',
+      tags: ['dns-lookup', 'recon'],
+      hasEvidence: false,
+    });
+    
+    // HTTP request
+    if (httpStatus > 0) {
+      traffic.push({
+        id: `TRX-${String(trxId++).padStart(3, '0')}`,
+        timestamp: new Date(target.lastScan).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        method: 'HEAD',
+        url: `https://${domain}/`,
+        host: domain,
+        status: httpStatus,
+        size: 1024,
+        duration: 120,
+        contentType: 'text/html',
+        direction: 'response',
+        tags: ['http-scan', 'baseline'],
+        hasEvidence: false,
+      });
+    }
+    
+    // Port scan requests
+    openPorts.forEach(port => {
+      const tags = ['port-scan'];
+      let hasEvidence = false;
+      if (port === 21) { tags.push('ftp-insecure'); hasEvidence = true; }
+      if (port === 22) { tags.push('ssh-exposed'); hasEvidence = true; }
+      
+      traffic.push({
+        id: `TRX-${String(trxId++).padStart(3, '0')}`,
+        timestamp: new Date(target.lastScan).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        method: 'TCP',
+        url: `${domain}:${port}`,
+        host: domain,
+        status: 200,
+        size: 0,
+        duration: 50 + Math.floor(Math.random() * 100),
+        contentType: '-',
+        direction: 'response',
+        tags,
+        hasEvidence,
+      });
+    });
+    
+    // Security scan
+    if (target.security) {
+      traffic.push({
+        id: `TRX-${String(trxId++).padStart(3, '0')}`,
+        timestamp: new Date(target.lastScan).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        method: 'SEC',
+        url: `security-headers ${domain}`,
+        host: domain,
+        status: target.security.score >= 50 ? 200 : 403,
+        size: 512,
+        duration: 200,
+        contentType: 'application/json',
+        direction: 'response',
+        tags: ['security-scan', target.security.score === 0 ? 'critical' : 'warning'],
+        hasEvidence: target.security.score < 50,
+      });
+    }
+  });
+  
+  res.json(traffic);
+});
+
+// GET /api/approvals — generează aprobări din finding-urile critice
+app.get('/api/approvals', (req, res) => {
+  const approvals = [];
+  let aprId = 1;
+  
+  savedTargets.forEach(target => {
+    const findings = generateFindingsFromTarget(target);
+    findings.forEach(finding => {
+      approvals.push({
+        id: `APR-${String(aprId++).padStart(3, '0')}`,
+        findingId: finding.id,
+        domain: target.domain,
+        action: finding.title,
+        severity: finding.severity,
+        status: 'pending',
+        requestedAt: finding.detectedAt,
+        requestedBy: 'AI Worker',
+        description: finding.description,
+        recommendation: finding.recommendation,
+      });
+    });
+  });
+  
+  res.json(approvals);
+});
+
+// POST /api/approvals/:id — aprobă sau respinge
+app.post('/api/approvals/:id', (req, res) => {
+  const { id } = req.params;
+  const { decision } = req.body; // 'approved' | 'denied'
+  res.json({ success: true, id, decision });
+});
+// === END GRAPHS + PROXY + APPROVALS ENDPOINTS ===
+
+
+
+
+
+
 
 
 

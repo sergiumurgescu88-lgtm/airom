@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeftRight, GitBranch, Layers, Link2, Map as MapIcon, RotateCcw, X } from 'lucide-react';
 import {
   MOCK_ANCHOR_LINKS as ANCHOR_LINKS,
@@ -47,17 +47,34 @@ function getScopeStyle(scope: ScopeState) {
 
 export const DualGraphPage = memo(function DualGraphPage({ onNavigate }: DualGraphPageProps) {
   const [activeTab, setActiveTab] = useState<GraphTab>('asset');
+  const [graphData, setGraphData] = useState<any>(null);
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all');
   const [showAnchors, setShowAnchors] = useState<boolean>(true);
   const [showMinimap, setShowMinimap] = useState<boolean>(true);
   const [selectedNodeId, setSelectedNodeId] = useState<string>('ep-orders');
 
-  const primaryNodes = activeTab === 'asset' ? ASSET_GRAPH_NODES : EXPLORATION_GRAPH_NODES;
-  const primaryEdges = activeTab === 'asset' ? ASSET_GRAPH_EDGES : EXPLORATION_GRAPH_EDGES;
-  const primaryLayers = activeTab === 'asset' ? ASSET_LAYERS : EXPLORATION_LAYERS;
 
-  const counterpartNodes =
-    activeTab === 'asset' ? EXPLORATION_GRAPH_NODES : ASSET_GRAPH_NODES;
+  // Fetch graph data real din backend
+  useEffect(() => {
+    fetch('/api/graphs')
+      .then(r => r.json())
+      .then(data => setGraphData(data))
+      .catch(() => setGraphData(null));
+  }, []);
+
+  const primaryNodes = graphData
+    ? (activeTab === 'asset' ? graphData.assetNodes : graphData.explorationNodes)
+    : (activeTab === 'asset' ? ASSET_GRAPH_NODES : EXPLORATION_GRAPH_NODES);
+  const primaryEdges = graphData
+    ? (activeTab === 'asset' ? graphData.assetEdges : graphData.explorationEdges)
+    : (activeTab === 'asset' ? ASSET_GRAPH_EDGES : EXPLORATION_GRAPH_EDGES);
+  const primaryLayers = graphData
+    ? (activeTab === 'asset' ? (graphData.assetLayers || []) : (graphData.explorationLayers || []))
+    : (activeTab === 'asset' ? ASSET_LAYERS : EXPLORATION_LAYERS);
+
+  const counterpartNodes = graphData
+    ? (activeTab === 'asset' ? graphData.explorationNodes : graphData.assetNodes)
+    : (activeTab === 'asset' ? EXPLORATION_GRAPH_NODES : ASSET_GRAPH_NODES);
 
   const primaryById = useMemo(() => {
     const map = new Map<string, GraphNodeRecord>();
@@ -74,7 +91,7 @@ export const DualGraphPage = memo(function DualGraphPage({ onNavigate }: DualGra
   // Unique counterpart nodes referenced by anchors for the active tab
   const anchoredCounterparts = useMemo(() => {
     const ids = new Set<string>();
-    ANCHOR_LINKS.forEach((link) => {
+    graphData?.anchorLinks || graphData?.anchorLinks || ANCHOR_LINKS.forEach((link) => {
       ids.add(activeTab === 'asset' ? link.explorationNodeId : link.assetNodeId);
     });
     return Array.from(ids)
@@ -101,7 +118,7 @@ export const DualGraphPage = memo(function DualGraphPage({ onNavigate }: DualGra
 
   const relatedAnchors: AnchorLink[] = useMemo(() => {
     if (!selectedNode) return [];
-    return ANCHOR_LINKS.filter((link) =>
+    return graphData?.anchorLinks || graphData?.anchorLinks || ANCHOR_LINKS.filter((link) =>
       activeTab === 'asset'
         ? link.assetNodeId === selectedNode.id
         : link.explorationNodeId === selectedNode.id,
@@ -253,7 +270,7 @@ export const DualGraphPage = memo(function DualGraphPage({ onNavigate }: DualGra
               ].join(' ')}
             >
               <Link2 className="h-3.5 w-3.5" />
-              <span>Anchors ({ANCHOR_LINKS.length})</span>
+              <span>Anchors ({graphData?.anchorLinks || graphData?.anchorLinks || ANCHOR_LINKS.length})</span>
             </button>
           </div>
 
@@ -395,7 +412,7 @@ export const DualGraphPage = memo(function DualGraphPage({ onNavigate }: DualGra
 
             {/* Dotted ANCHOR Lines linking Exploration <-> Asset nodes */}
             {showAnchors &&
-              ANCHOR_LINKS.map((link) => {
+              graphData?.anchorLinks || graphData?.anchorLinks || ANCHOR_LINKS.map((link) => {
                 const primaryId =
                   activeTab === 'asset' ? link.assetNodeId : link.explorationNodeId;
                 const counterpartId =
@@ -536,7 +553,7 @@ export const DualGraphPage = memo(function DualGraphPage({ onNavigate }: DualGra
                 const cy = counterpartSlotY.get(cNode.id);
                 if (cy === undefined) return null;
 
-                const isLinkedToSelected = ANCHOR_LINKS.some((link) =>
+                const isLinkedToSelected = graphData?.anchorLinks || graphData?.anchorLinks || ANCHOR_LINKS.some((link) =>
                   activeTab === 'asset'
                     ? link.assetNodeId === selectedNode?.id &&
                       link.explorationNodeId === cNode.id

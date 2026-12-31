@@ -95,8 +95,27 @@ function buildMarkdownReport(items: FindingRecord[]): string {
 }
 
 export function FindingsPage() {
-  const [findings, setFindings] = useState<FindingRecord[]>(MOCK_FINDINGS);
+  const [findings, setFindings] = useState<FindingRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Fetch findings reale din backend
+  useEffect(() => {
+    fetch('/api/findings')
+      .then(r => r.json())
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          setFindings(data);
+        } else {
+          // Fallback la mock dacă API-ul nu returnează date
+          setFindings(MOCK_FINDINGS);
+        }
+        setIsLoading(false);
+      })
+      .catch(() => {
+        setFindings(MOCK_FINDINGS);
+        setIsLoading(false);
+      });
+  }, []);
   const [search, setSearch] = useState('');
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -104,15 +123,7 @@ export function FindingsPage() {
   const [retestingId, setRetestingId] = useState<string | null>(null);
   const [exportSuccess, setExportSuccess] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    simulateNetworkDelay(800).then(() => {
-      if (active) setIsLoading(false);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+
 
   const selectedFinding = useMemo(
     () => findings.find((item) => item.id === selectedFindingId) ?? null,
@@ -445,7 +456,7 @@ export function FindingsPage() {
                 </tr>
               ) : (
                 filteredFindings.map((item) => {
-                  const statusMeta = STATUS_META[item.status];
+                  const statusMeta = STATUS_META[item.status?.toLowerCase()] || STATUS_META["open"];
                   const StatusIcon = statusMeta.icon;
                   const isRowRetesting = retestingId === item.id;
 

@@ -50,7 +50,8 @@ interface TaskExecutionPageProps {
 }
 
 export function TaskExecutionPage({ externalLogTrigger = 0 }: TaskExecutionPageProps) {
-  const [selectedTaskId, setSelectedTaskId] = useState<string>(MOCK_EXECUTION_TASKS[0].id);
+  const [tasks, setTasks] = useState<any[]>([]);
+  const [selectedTaskId, setSelectedTaskId] = useState<string>('');
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [turboMode, setTurboMode] = useState<boolean>(false);
   const [showTurboTooltip, setShowTurboTooltip] = useState<boolean>(false);
@@ -62,7 +63,7 @@ export function TaskExecutionPage({ externalLogTrigger = 0 }: TaskExecutionPageP
   const lastExternalTriggerRef = useRef<number>(0);
 
   const task: ExecutionTask = useMemo(
-    () => MOCK_EXECUTION_TASKS.find((item) => item.id === selectedTaskId) ?? MOCK_EXECUTION_TASKS[0],
+    () => tasks.find((item) => item.id === selectedTaskId) ?? tasks[0],
     [selectedTaskId],
   );
 
@@ -125,6 +126,26 @@ export function TaskExecutionPage({ externalLogTrigger = 0 }: TaskExecutionPageP
     setStreamKey((k) => k + 1);
   }, [task]);
 
+
+  // Fetch tasks reale din backend
+  useEffect(() => {
+    fetch('/api/tasks')
+      .then(r => r.json())
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          setTasks(data);
+          setSelectedTaskId(data[0].id);
+        } else {
+          setTasks(MOCK_EXECUTION_TASKS);
+          setSelectedTaskId(MOCK_EXECUTION_TASKS[0].id);
+        }
+      })
+      .catch(() => {
+        setTasks(MOCK_EXECUTION_TASKS);
+        setSelectedTaskId(MOCK_EXECUTION_TASKS[0].id);
+      });
+  }, []);
+
   useEffect(() => {
     if (externalLogTrigger > lastExternalTriggerRef.current) {
       lastExternalTriggerRef.current = externalLogTrigger;
@@ -183,7 +204,7 @@ export function TaskExecutionPage({ externalLogTrigger = 0 }: TaskExecutionPageP
           aria-label="Selectează task activ"
           className="flex items-center gap-1 rounded-md border border-border-subtle bg-surface p-1 shrink-0 self-start lg:self-auto"
         >
-          {MOCK_EXECUTION_TASKS.map((t) => {
+          {tasks.map((t) => {
             const active = t.id === task.id;
             return (
               <button

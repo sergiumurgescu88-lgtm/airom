@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, Bot, Cpu, GlobeLock, ShieldAlert } from 'lucide-react';
 import { ActivityFeed } from '@/src/components/ActivityFeed';
-import { CoverageGraphPlaceholder } from '@/src/components/CoverageGraphPlaceholder';
+import { CoverageGraph } from '@/src/components/CoverageGraph';
 import { KpiCardSkeleton } from '@/src/components/Skeleton';
 import { MOCK_ACTIVITY_EVENTS } from '@/src/lib/mock-data';
 import { simulateNetworkDelay } from '@/src/lib/utils';
@@ -208,7 +208,7 @@ export function OverviewPage({ telemetry, onNavigate, liveEvents }: OverviewPage
       {/* Main Split: Left Coverage Graph placeholder, Right Recent Activity Feed */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-stretch">
         <div className="lg:col-span-7 xl:col-span-8">
-          <CoverageGraphPlaceholder />
+          <CoverageGraph />
         </div>
         <div className="lg:col-span-5 xl:col-span-4">
           <ActivityFeed

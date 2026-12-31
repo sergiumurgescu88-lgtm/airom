@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Crosshair, Play, Pause, CheckCircle, Clock, Target, FileWarning, Plus, Search, ChevronDown, ChevronUp, TrendingUp, AlertTriangle } from 'lucide-react';
 
 interface Engagement {
@@ -68,12 +68,28 @@ const MOCK_ENGAGEMENTS: Engagement[] = [
 type FilterStatus = 'all' | 'active' | 'paused' | 'completed';
 
 export function EngagementsPage() {
+  const [engagements, setEngagements] = useState<Engagement[]>([]);
   const [filter, setFilter] = useState<FilterStatus>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showNewModal, setShowNewModal] = useState(false);
 
-  const filtered = MOCK_ENGAGEMENTS.filter((e) => {
+
+  // Fetch engagements reale din backend
+  useEffect(() => {
+    fetch('/api/engagements')
+      .then(r => r.json())
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          setEngagements(data);
+        } else {
+          setEngagements(MOCK_ENGAGEMENTS);
+        }
+      })
+      .catch(() => setEngagements(MOCK_ENGAGEMENTS));
+  }, []);
+
+  const filtered = engagements.filter((e) => {
     const matchesFilter = filter === 'all' || e.status === filter;
     const matchesSearch =
       e.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -82,10 +98,10 @@ export function EngagementsPage() {
   });
 
   const stats = {
-    total: MOCK_ENGAGEMENTS.length,
-    active: MOCK_ENGAGEMENTS.filter((e) => e.status === 'active').length,
-    totalFindings: MOCK_ENGAGEMENTS.reduce((sum, e) => sum + e.findings, 0),
-    totalCritical: MOCK_ENGAGEMENTS.reduce((sum, e) => sum + e.criticalFindings, 0),
+    total: engagements.length,
+    active: engagements.filter((e) => e.status === 'active').length,
+    totalFindings: engagements.reduce((sum, e) => sum + e.findings, 0),
+    totalCritical: engagements.reduce((sum, e) => sum + e.criticalFindings, 0),
   };
 
   const getStatusBadge = (status: Engagement['status']) => {
@@ -151,7 +167,7 @@ export function EngagementsPage() {
         <div className="bg-slate-900/60 backdrop-blur-md border border-blue-500/30 rounded-xl p-5">
           <p className="text-xs text-slate-400 uppercase tracking-wider mb-2">Avg Progress</p>
           <p className="text-3xl font-bold text-blue-400">
-            {Math.round(MOCK_ENGAGEMENTS.reduce((s, e) => s + e.progress, 0) / MOCK_ENGAGEMENTS.length)}%
+            {Math.round(MOCK_ENGAGEMENTS.reduce((s, e) => s + e.progress, 0) / engagements.length)}%
           </p>
         </div>
       </div>

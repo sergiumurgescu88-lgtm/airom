@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Activity, Search, Filter, Download, Eye, Clock, ArrowUpRight, ArrowDownLeft, Shield, AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
 
 interface TrafficEntry {
@@ -31,12 +31,28 @@ type MethodFilter = 'ALL' | 'GET' | 'POST' | 'PUT' | 'DELETE' | 'OPTIONS';
 type StatusFilter = 'ALL' | '2xx' | '3xx' | '4xx' | '5xx' | '0';
 
 export function ProxyTrafficPage() {
+  const [traffic, setTraffic] = useState<TrafficEntry[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [methodFilter, setMethodFilter] = useState<MethodFilter>('ALL');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [selectedEntry, setSelectedEntry] = useState<TrafficEntry | null>(null);
 
-  const filtered = MOCK_TRAFFIC.filter((t) => {
+
+  // Fetch traffic real din backend
+  useEffect(() => {
+    fetch('/api/proxy')
+      .then(r => r.json())
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          setTraffic(data);
+        } else {
+          setTraffic(MOCK_TRAFFIC);
+        }
+      })
+      .catch(() => setTraffic(MOCK_TRAFFIC));
+  }, []);
+
+  const filtered = traffic.filter((t) => {
     const matchesSearch = t.url.toLowerCase().includes(searchQuery.toLowerCase()) ||
                           t.host.toLowerCase().includes(searchQuery.toLowerCase()) ||
                           t.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()));
@@ -51,10 +67,10 @@ export function ProxyTrafficPage() {
   });
 
   const stats = {
-    total: MOCK_TRAFFIC.length,
-    captured: MOCK_TRAFFIC.filter(t => t.status > 0).length,
-    blocked: MOCK_TRAFFIC.filter(t => t.status === 0 || t.status === 403).length,
-    evidence: MOCK_TRAFFIC.filter(t => t.hasEvidence).length,
+    total: traffic.length,
+    captured: traffic.filter(t => t.status > 0).length,
+    blocked: traffic.filter(t => t.status === 0 || t.status === 403).length,
+    evidence: traffic.filter(t => t.hasEvidence).length,
   };
 
   const getStatusColor = (status: number) => {

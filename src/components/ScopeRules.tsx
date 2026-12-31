@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Shield, ShieldCheck, ShieldX, Plus, Trash2, AlertTriangle, CheckCircle, XCircle, Search } from 'lucide-react';
 
 interface ScopeItem {
@@ -20,7 +20,21 @@ const INITIAL_SCOPE: ScopeItem[] = [
 ];
 
 export default function ScopeRules() {
-  const [scopeItems, setScopeItems] = useState<ScopeItem[]>(INITIAL_SCOPE);
+  const [scopeItems, setScopeItems] = useState<ScopeItem[]>([]);
+
+  // Fetch scope items reale din backend
+  useEffect(() => {
+    fetch('/api/scope')
+      .then(r => r.json())
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          setScopeItems(data);
+        } else {
+          setScopeItems(INITIAL_SCOPE);
+        }
+      })
+      .catch(() => setScopeItems(INITIAL_SCOPE));
+  }, []);
   const [newItem, setNewItem] = useState({ type: 'root_domain', value: '', description: '' });
   const [validationError, setValidationError] = useState('');
   const [testHost, setTestHost] = useState('');

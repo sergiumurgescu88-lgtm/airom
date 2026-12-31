@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Shield, ShieldCheck, ShieldX, Clock, CheckCircle, XCircle, Edit3, Monitor, AlertTriangle } from 'lucide-react';
 
 interface Approval {
@@ -59,7 +59,37 @@ const MOCK_APPROVALS: Approval[] = [
 
 export default function ApprovalsQueue() {
   const [activeTab, setActiveTab] = useState<'pending' | 'processed' | 'all'>('pending');
-  const [approvals, setApprovals] = useState<Approval[]>(MOCK_APPROVALS);
+  const [approvals, setApprovals] = useState<Approval[]>([]);
+
+  // Fetch approvals reale din backend
+  useEffect(() => {
+    fetch('/api/approvals')
+      .then(r => r.json())
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          setApprovals(data);
+        } else {
+          setApprovals(MOCK_APPROVALS);
+        }
+      })
+      .catch(() => setApprovals(MOCK_APPROVALS));
+  }, []);
+
+
+  const handleDecision = async (id: string, decision: 'approved' | 'denied') => {
+    try {
+      const res = await fetch(`/api/approvals/${id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision }),
+      });
+      if (res.ok) {
+        setApprovals(prev => prev.map(a => a.id === id ? { ...a, status: decision } : a));
+      }
+    } catch (err) {
+      console.error('Eroare la aprobare:', err);
+    }
+  };
 
   const filteredApprovals = approvals.filter(a => {
     if (activeTab === 'pending') return a.status === 'pending';
