@@ -195,7 +195,7 @@ export function ProxyTrafficPage() {
                 <tr
                   key={entry.id}
                   onClick={() => setSelectedEntry(entry)}
-                  className={`border-b border-slate-800/50 cursor-pointer transition-all hover:bg-emerald-500/5 hover:border-l-2 hover:border-emerald-500/50 hover:bg-emerald-500/5 hover:border-l-2 hover:border-emerald-500/50 hover:bg-slate-800/30 ${
+                  className={`border-b border-slate-800/50 cursor-pointer transition-all hover:bg-emerald-500/5 hover:border-l-2 hover:border-emerald-500/50 hover:bg-emerald-500/5 hover:border-l-2 hover:border-emerald-500/50 hover:bg-emerald-500/5 hover:border-l-2 hover:border-emerald-500/50 hover:bg-slate-800/30 ${
                     selectedEntry?.id === entry.id ? 'bg-emerald-500/5' : ''
                   }`}
                 >

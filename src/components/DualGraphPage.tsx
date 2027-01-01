@@ -306,6 +306,7 @@ export const DualGraphPage = memo(function DualGraphPage({ onNavigate }: DualGra
         <div className="relative bg-canvas">
           <div className="overflow-x-auto pb-2 sm:pb-0">
           <div className="absolute inset-0 energy-grid pointer-events-none" />
+      <div className="absolute inset-0 energy-grid" />
       <svg
             className="min-w-[980px] w-full select-none"
             viewBox={showAnchors ? '0 0 1165 505' : '0 0 885 505'}
@@ -646,6 +647,7 @@ export const DualGraphPage = memo(function DualGraphPage({ onNavigate }: DualGra
                 </button>
               </div>
               <div className="absolute inset-0 energy-grid pointer-events-none" />
+      <div className="absolute inset-0 energy-grid" />
       <svg
                 viewBox="0 0 885 385"
                 className="h-[82px] w-full bg-canvas/80 p-1"

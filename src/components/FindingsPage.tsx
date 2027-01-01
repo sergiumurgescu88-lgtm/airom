@@ -21,9 +21,9 @@ import type {
 } from '@/src/data/findingsData';
 
 const SEVERITY_BADGE: Record<FindingSeverity, string> = {
-  Critical: 'border-scope-out/50 bg-scope-out-soft/60 text-scope-out-text',
-  High: 'border-approval-pending/50 bg-approval-soft/60 text-approval-text',
-  Medium: 'border-accent-ai/50 bg-accent-ai-soft/60 text-accent-ai-text',
+  Critical: 'bg-gradient-to-r from-red-600/90 to-red-500/90 text-white shadow-lg shadow-red-500/30 border-0',
+  High: 'bg-gradient-to-r from-orange-600/90 to-orange-500/90 text-white shadow-lg shadow-orange-500/30 border-0',
+  Medium: 'bg-gradient-to-r from-yellow-600/90 to-yellow-500/90 text-white shadow-lg shadow-yellow-500/30 border-0',
   Low: 'border-border-strong bg-surface-elevated text-ink-secondary',
 };
 
@@ -68,7 +68,7 @@ function buildMarkdownReport(items: FindingRecord[]): string {
       `- **ID:** \`${item.id}\``,
       `- **Severitate:** **${item.severity}**`,
       `- **Status:** ${item.status}`,
-      `- **POE Level:** ${item.poeLevel} (${item.poeConfidence}%)`,
+      `- **POE Level:** ${item.poeLevel || "—"} (${item.poeConfidence != null ? `${item.poeConfidence}%` : "—"})`,
       `- **Asset:** \`${item.asset}\``,
       `- **CWE:** \`${item.cwe}\``,
       '',
@@ -474,7 +474,7 @@ export function FindingsPage() {
                         }
                       }}
                       className={[
-                        'relative cursor-pointer transition-all duration-300 ease-out hover:z-10 hover:translate-y-[-2px] hover:bg-slate-800/80 focus-visible:bg-slate-800/80 focus-visible:outline-none',
+                        'group relative cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/5 hover:border-l-2 hover:border-emerald-500/50 focus-visible:bg-slate-800/80 focus-visible:outline-none',
                         item.severity === 'Critical'
                           ? 'hover:shadow-lg hover:shadow-red-500/25'
                           : 'hover:shadow-md hover:shadow-blue-500/15',
@@ -512,10 +512,10 @@ export function FindingsPage() {
                         <div className="w-36 space-y-1.5">
                           <div className="flex items-center justify-between gap-2 text-[11.5px]">
                             <span className="font-medium text-ink-primary">
-                              {item.poeLevel}
+                              {item.poeLevel || "—"}
                             </span>
                             <span className="font-mono tabular-nums text-ink-muted">
-                              {item.poeConfidence}%
+                              {item.poeConfidence != null ? `${item.poeConfidence}%` : "—"}
                             </span>
                           </div>
                           <div className="h-1 w-full overflow-hidden rounded-full bg-surface-hover">
@@ -527,7 +527,7 @@ export function FindingsPage() {
                                     ? 'h-full bg-accent-ai'
                                     : 'h-full bg-approval-pending'
                               }
-                              style={{ width: `${item.poeConfidence}%` }}
+                              style={{ width: `${item.poeConfidence != null ? `${item.poeConfidence}%` : "—"}` }}
                             />
                           </div>
                         </div>
