@@ -51,6 +51,7 @@ interface TaskExecutionPageProps {
 
 export function TaskExecutionPage({ externalLogTrigger = 0 }: TaskExecutionPageProps) {
   const [tasks, setTasks] = useState<any[]>([]);
+  const safeTasks = Array.isArray(tasks) ? tasks : [];
   const [selectedTaskId, setSelectedTaskId] = useState<string>('');
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [turboMode, setTurboMode] = useState<boolean>(false);
@@ -63,8 +64,8 @@ export function TaskExecutionPage({ externalLogTrigger = 0 }: TaskExecutionPageP
   const lastExternalTriggerRef = useRef<number>(0);
 
   const task: ExecutionTask = useMemo(
-    () => tasks.find((item) => item.id === selectedTaskId) ?? tasks[0],
-    [selectedTaskId],
+    () => safeTasks.find((item) => item.id === selectedTaskId) ?? safeTasks[0] ?? { id: 'loading', title: 'Se încarcă...', steps: [], logs: [] } as any,
+    [selectedTaskId, safeTasks],
   );
 
   // Explicit mock fallback via simulateNetworkDelay(800); set useMock: false to connect to /api/sse
@@ -204,7 +205,7 @@ export function TaskExecutionPage({ externalLogTrigger = 0 }: TaskExecutionPageP
           aria-label="Selectează task activ"
           className="flex items-center gap-1 rounded-md border border-border-subtle bg-surface p-1 shrink-0 self-start lg:self-auto"
         >
-          {tasks.map((t) => {
+          {safeTasks.map((t) => {
             const active = t.id === task.id;
             return (
               <button
@@ -443,7 +444,7 @@ export function TaskExecutionPage({ externalLogTrigger = 0 }: TaskExecutionPageP
                         <span>
                           Dependențe:{' '}
                           <span className="font-mono text-ink-secondary">
-                            {step.dependsOn.length > 0 ? step.dependsOn.join(', ') : 'Root'}
+                            {(step.dependsOn?.length || 0) > 0 ? (step.dependsOn || []).join(', ') : 'Root'}
                           </span>
                         </span>
                         <span aria-hidden="true">·</span>
@@ -452,7 +453,7 @@ export function TaskExecutionPage({ externalLogTrigger = 0 }: TaskExecutionPageP
                         </span>
                         <span aria-hidden="true">·</span>
                         <span className="font-mono tabular-nums">
-                          ~${step.estimatedCostUsd.toFixed(2)}
+                          ~${(step.estimatedCostUsd ?? 0).toFixed(2)}
                         </span>
                       </div>
                     </div>
@@ -478,7 +479,7 @@ export function TaskExecutionPage({ externalLogTrigger = 0 }: TaskExecutionPageP
                 Worker Execution
               </h2>
               <span className="text-xs text-ink-muted whitespace-nowrap">
-                · {visibleLogs.length} intrări
+                · {(visibleLogs || []).length} intrări
               </span>
             </div>
 

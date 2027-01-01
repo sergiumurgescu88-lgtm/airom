@@ -155,7 +155,7 @@ export default function ApprovalsQueue() {
           <div 
             key={approval.id} 
             className={`relative bg-slate-900/60 backdrop-blur-md border rounded-xl p-5 transition-all duration-300 ${
-              approval.status === 'pending' ? 'border-yellow-500/30 hover:border-yellow-500/50 shadow-lg shadow-yellow-500/5' :
+              approval.status === 'pending' ? 'border-yellow-500/50 shadow-[0_0_15px_rgba(234,179,8,0.1)] animate-pulse hover:border-yellow-500/50 shadow-lg shadow-yellow-500/5' :
               approval.status === 'approved' ? 'border-emerald-500/30 opacity-75' : 'border-red-500/30 opacity-75'
             }`}
           >
@@ -220,13 +220,13 @@ export default function ApprovalsQueue() {
               <div className="flex gap-3 pt-4 border-t border-slate-800">
                 <button 
                   onClick={() => handleAction(approval.id, 'approved')}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-emerald-300 rounded-lg text-sm font-medium transition-all duration-300 hover:shadow-lg hover:shadow-emerald-500/20"
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-emerald-600/80 to-emerald-500/80 text-white shadow-lg shadow-emerald-500/20 border-0 hover:shadow-emerald-500/40 hover:scale-[1.02] active:scale-95 rounded-lg text-sm font-medium transition-all duration-300 hover:shadow-lg hover:shadow-emerald-500/20"
                 >
                   <CheckCircle className="w-4 h-4" /> Approve
                 </button>
                 <button 
                   onClick={() => handleAction(approval.id, 'denied')}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-red-500/20 hover:bg-red-500/30 border border-red-500/50 text-red-300 rounded-lg text-sm font-medium transition-all duration-300 hover:shadow-lg hover:shadow-red-500/20"
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-red-600/80 to-red-500/80 text-white shadow-lg shadow-red-500/20 border-0 hover:shadow-red-500/40 hover:scale-[1.02] active:scale-95 rounded-lg text-sm font-medium transition-all duration-300 hover:shadow-lg hover:shadow-red-500/20"
                 >
                   <XCircle className="w-4 h-4" /> Deny
                 </button>

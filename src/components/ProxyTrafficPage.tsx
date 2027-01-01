@@ -180,8 +180,8 @@ export function ProxyTrafficPage() {
           <table className="w-full text-sm">
             <thead className="bg-slate-950/50 border-b border-slate-800">
               <tr className="text-xs text-slate-400 uppercase tracking-wider">
-                <th className="text-left px-4 py-3 font-medium">Time</th>
-                <th className="text-left px-4 py-3 font-medium">Method</th>
+                <th className="text-left px-4 py-3 font-mono text-xs uppercase tracking-wider text-slate-400">Time</th>
+                <th className="text-left px-4 py-3 font-mono text-xs uppercase tracking-wider text-slate-400">Method</th>
                 <th className="text-left px-4 py-3 font-medium">Host + URL</th>
                 <th className="text-left px-4 py-3 font-medium">Status</th>
                 <th className="text-right px-4 py-3 font-medium">Size</th>
@@ -195,7 +195,7 @@ export function ProxyTrafficPage() {
                 <tr
                   key={entry.id}
                   onClick={() => setSelectedEntry(entry)}
-                  className={`border-b border-slate-800/50 cursor-pointer transition-all hover:bg-slate-800/30 ${
+                  className={`border-b border-slate-800/50 cursor-pointer transition-all hover:bg-emerald-500/5 hover:border-l-2 hover:border-emerald-500/50 hover:bg-emerald-500/5 hover:border-l-2 hover:border-emerald-500/50 hover:bg-slate-800/30 ${
                     selectedEntry?.id === entry.id ? 'bg-emerald-500/5' : ''
                   }`}
                 >

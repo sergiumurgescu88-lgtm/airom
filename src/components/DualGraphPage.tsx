@@ -305,7 +305,8 @@ export const DualGraphPage = memo(function DualGraphPage({ onNavigate }: DualGra
         {/* TODO: Integrare directă <ReactFlow nodes={primaryNodes} edges={primaryEdges} /> */}
         <div className="relative bg-canvas">
           <div className="overflow-x-auto pb-2 sm:pb-0">
-          <svg
+          <div className="absolute inset-0 energy-grid pointer-events-none" />
+      <svg
             className="min-w-[980px] w-full select-none"
             viewBox={showAnchors ? '0 0 1165 505' : '0 0 885 505'}
             role="img"
@@ -505,7 +506,7 @@ export const DualGraphPage = memo(function DualGraphPage({ onNavigate }: DualGra
                       fill="none"
                       stroke="#ef4444"
                       strokeWidth={1.3}
-                      strokeDasharray="4 4"
+                      strokeDasharray="6 4" className="edge-flow"
                       opacity={0.85}
                     />
                   )}
@@ -644,7 +645,8 @@ export const DualGraphPage = memo(function DualGraphPage({ onNavigate }: DualGra
                   <X className="h-3 w-3" />
                 </button>
               </div>
-              <svg
+              <div className="absolute inset-0 energy-grid pointer-events-none" />
+      <svg
                 viewBox="0 0 885 385"
                 className="h-[82px] w-full bg-canvas/80 p-1"
                 role="img"

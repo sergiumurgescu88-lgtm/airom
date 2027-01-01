@@ -208,7 +208,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className="flex min-h-screen text-ink-primary">
+    <div className="flex min-h-screen text-ink-primary animate-fade-in-up">
       <Sidebar
         activeRoute={activeRoute}
         onSelectRoute={setActiveRoute}

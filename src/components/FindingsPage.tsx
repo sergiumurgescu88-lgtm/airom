@@ -96,6 +96,7 @@ function buildMarkdownReport(items: FindingRecord[]): string {
 
 export function FindingsPage() {
   const [findings, setFindings] = useState<FindingRecord[]>([]);
+  const safeFindings = Array.isArray(findings) ? findings : [];
   const [isLoading, setIsLoading] = useState(true);
 
   // Fetch findings reale din backend
@@ -126,13 +127,13 @@ export function FindingsPage() {
 
 
   const selectedFinding = useMemo(
-    () => findings.find((item) => item.id === selectedFindingId) ?? null,
+    () => safeFindings.find((item) => item.id === selectedFindingId) ?? null,
     [findings, selectedFindingId],
   );
 
   const filteredFindings = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return findings.filter((item) => {
+    return safeFindings.filter((item) => {
       if (severityFilter !== 'all' && item.severity !== severityFilter) return false;
       if (statusFilter !== 'all' && item.status !== statusFilter) return false;
       if (!query) return true;
@@ -147,10 +148,10 @@ export function FindingsPage() {
 
   const counts = useMemo(() => {
     return {
-      total: findings.length,
-      verified: findings.filter((f) => f.status === 'Verified').length,
-      fixed: findings.filter((f) => f.status === 'Fixed').length,
-      cannotConfirm: findings.filter((f) => f.status === 'Cannot Confirm').length,
+      total: safeFindings.length,
+      verified: safeFindings.filter((f) => f.status === 'Verified').length,
+      fixed: safeFindings.filter((f) => f.status === 'Fixed').length,
+      cannotConfirm: safeFindings.filter((f) => f.status === 'Cannot Confirm').length,
     };
   }, [findings]);
 
@@ -456,8 +457,9 @@ export function FindingsPage() {
                 </tr>
               ) : (
                 filteredFindings.map((item) => {
-                  const statusMeta = STATUS_META[item.status?.toLowerCase()] || STATUS_META["open"];
-                  const StatusIcon = statusMeta.icon;
+                  const safeStatus = (item.status || 'open').toLowerCase();
+                  const statusMeta = STATUS_META[safeStatus] || STATUS_META['open'] || { label: 'Unknown', icon: ShieldAlert, textClass: 'text-slate-400' };
+                  const StatusIcon = statusMeta.icon || ShieldAlert;
                   const isRowRetesting = retestingId === item.id;
 
                   return (

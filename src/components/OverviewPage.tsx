@@ -87,7 +87,7 @@ export function OverviewPage({ telemetry, onNavigate, liveEvents }: OverviewPage
         <button
           type="button"
           onClick={() => onNavigate('agents')}
-          className="group flex flex-col justify-between gap-4 rounded-lg border border-slate-700/50 bg-slate-900/80 p-5 text-left backdrop-blur-md transition-all duration-300 ease-out hover:translate-y-[-2px] hover:border-blue-400/60 hover:bg-slate-900/95 hover:shadow-lg hover:shadow-blue-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+          className="group flex flex-col justify-between gap-4 rounded-lg border border-slate-700/50 bg-slate-900/80 p-5 text-left backdrop-blur-md transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.01] active:scale-95 hover:border-blue-400/60 hover:bg-slate-900/95 hover:shadow-lg hover:shadow-blue-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
         >
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs font-medium text-ink-secondary">Task-uri Active</span>
@@ -111,7 +111,7 @@ export function OverviewPage({ telemetry, onNavigate, liveEvents }: OverviewPage
         <button
           type="button"
           onClick={() => onNavigate('findings')}
-          className="group flex flex-col justify-between gap-4 rounded-lg border border-slate-700/50 bg-slate-900/80 p-5 text-left backdrop-blur-md transition-all duration-300 ease-out hover:translate-y-[-2px] hover:border-red-400/60 hover:bg-slate-900/95 hover:shadow-lg hover:shadow-red-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+          className="group flex flex-col justify-between gap-4 rounded-lg border border-slate-700/50 bg-slate-900/80 p-5 text-left backdrop-blur-md transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.01] active:scale-95 hover:border-red-400/60 hover:bg-slate-900/95 hover:shadow-lg hover:shadow-red-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
         >
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs font-medium text-ink-secondary">Findings Verificate</span>
@@ -135,7 +135,7 @@ export function OverviewPage({ telemetry, onNavigate, liveEvents }: OverviewPage
         <button
           type="button"
           onClick={() => onNavigate('scope')}
-          className="group flex flex-col justify-between gap-4 rounded-lg border border-slate-700/50 bg-slate-900/80 p-5 text-left backdrop-blur-md transition-all duration-300 ease-out hover:translate-y-[-2px] hover:border-emerald-400/60 hover:bg-slate-900/95 hover:shadow-lg hover:shadow-emerald-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
+          className="group flex flex-col justify-between gap-4 rounded-lg border border-slate-700/50 bg-slate-900/80 p-5 text-left backdrop-blur-md transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.01] active:scale-95 hover:border-emerald-400/60 hover:bg-slate-900/95 hover:shadow-lg hover:shadow-emerald-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai"
         >
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs font-medium text-ink-secondary">Acoperire Scope (%)</span>
@@ -168,7 +168,7 @@ export function OverviewPage({ telemetry, onNavigate, liveEvents }: OverviewPage
           type="button"
           onClick={() => onNavigate('settings')}
           className={[
-            'group flex flex-col justify-between gap-4 rounded-lg border border-slate-700/50 bg-slate-900/80 p-5 text-left backdrop-blur-md transition-all duration-300 ease-out hover:translate-y-[-2px] hover:bg-slate-900/95 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai',
+            'group flex flex-col justify-between gap-4 rounded-lg border border-slate-700/50 bg-slate-900/80 p-5 text-left backdrop-blur-md transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.01] active:scale-95 hover:bg-slate-900/95 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ai',
             usedPercent >= 90
               ? 'hover:border-red-400/60 hover:shadow-red-500/25'
               : usedPercent >= 75

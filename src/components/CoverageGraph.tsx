@@ -279,7 +279,7 @@ export function CoverageGraph() {
   return (
     <section
       aria-labelledby="coverage-graph-heading"
-      className="flex h-full flex-col overflow-hidden rounded-lg border border-slate-700/50 bg-slate-900/80 backdrop-blur-md"
+      className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-700/40 bg-gradient-to-br from-slate-900/95 to-slate-950/95 backdrop-blur-xl shadow-xl shadow-slate-950/60 holographic-border"
     >
       {/* Header */}
       <div className="flex flex-col gap-3 border-b border-slate-700/50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -314,7 +314,8 @@ export function CoverageGraph() {
 
       {/* Graph area */}
       <div className="relative flex-1 overflow-hidden bg-slate-950/50">
-        <svg
+        <div className="absolute inset-0 energy-grid pointer-events-none" />
+      <svg
           ref={svgRef}
           className="h-full w-full cursor-grab active:cursor-grabbing"
           viewBox="0 0 800 450"
@@ -357,7 +358,7 @@ export function CoverageGraph() {
             {/* Nodes */}
             {nodes.map(node => {
               if (!isNodeVisible(node)) return null;
-              const meta = STATUS_META[node.status] || STATUS_META['in-scope'];
+              const meta = STATUS_META[node?.status || 'in-scope'] || STATUS_META['in-scope'];
               const isSelected = selectedNodeId === node.id;
               const isHovered = hoveredNode === node.id;
               const isConnected = selectedNodeId && edges.some(e => 
