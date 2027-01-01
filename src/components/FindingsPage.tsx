@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { FindingDetailDrawer } from '@/src/components/FindingDetailDrawer';
 import { TableRowSkeleton } from '@/src/components/Skeleton';
+import { fetchFindings } from '@/src/lib/api';
 import { MOCK_FINDINGS } from '@/src/lib/mock-data';
 import { simulateNetworkDelay } from '@/src/lib/utils';
 import type {

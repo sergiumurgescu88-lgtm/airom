@@ -29,11 +29,11 @@ export function TargetAnalyzerPage() {
     setResults(null);
     try {
       const [dnsRes, httpRes, portsRes, whoisRes, securityRes] = await Promise.all([
-        fetch('/api/scan/dns', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ domain }) }),
-        fetch('/api/scan/http', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ domain }) }),
-        fetch('/api/scan/ports', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ domain }) }),
-        fetch('/api/scan/whois', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ domain }) }),
-        fetch('/api/scan/security', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ domain }) }),
+        fetch('/api/scan/dns', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ domain, consent: true }) }),
+        fetch('/api/scan/http', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ domain, consent: true }) }),
+        fetch('/api/scan/ports', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ domain, consent: true }) }),
+        fetch('/api/scan/whois', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ domain, consent: true }) }),
+        fetch('/api/scan/security', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ domain, consent: true }) }),
       ]);
       const dns = await dnsRes.json();
       const http = await httpRes.json();
@@ -180,7 +180,7 @@ export function TargetAnalyzerPage() {
       const res = await fetch('/api/targets', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ domain }),
+        body: JSON.stringify({ domain, consent: true }),
       });
       const data = await res.json();
       if (data.success) {

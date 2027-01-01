@@ -1,14 +1,14 @@
 import ApprovalsQueue from './components/ApprovalsQueue';
 import ScopeRules from './components/ScopeRules';
 import ToolsDocumentation from './components/ToolsDocumentation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, lazy, Suspense } from 'react';
 import { ApprovalsPage } from '@/src/components/ApprovalsPage';
 import { CommandPalette } from '@/src/components/CommandPalette';
-import { DualGraphPage } from '@/src/components/DualGraphPage';
+const DualGraphPage = lazy(() => import('@/src/components/DualGraphPage'));
 import { EngagementsPage } from '@/src/components/EngagementsPage';
 import { ProxyTrafficPage } from '@/src/components/ProxyTrafficPage';
-import { ChatAIPage } from '@/src/components/ChatAIPage';
-import { TargetAnalyzerPage } from '@/src/components/TargetAnalyzerPage';
+const ChatAIPage = lazy(() => import('@/src/components/ChatAIPage'));
+const TargetAnalyzerPage = lazy(() => import('@/src/components/TargetAnalyzerPage'));
 import { SandboxPolicyPage } from '@/src/components/SandboxPolicyPage';
 import { FindingsPage } from '@/src/components/FindingsPage';
 import { Header } from '@/src/components/Header';
@@ -235,7 +235,9 @@ export default function App() {
               <OverviewPage telemetry={telemetry} onNavigate={setActiveRoute} liveEvents={liveEvents} />
             ) : activeRoute === 'graphs' ? (
               <ErrorBoundary moduleName="Dual Graphs">
-                <DualGraphPage onNavigate={setActiveRoute} />
+                <Suspense fallback={<div className="flex h-full w-full items-center justify-center text-ink-muted animate-pulse font-mono text-sm">⏳ Se încarcă modulul...</div>}>
+                <DualGraphPage onNavigate={"setActiveRoute"} />
+              </Suspense>
               </ErrorBoundary>
             ) : activeRoute === 'proxy' ? (
               <ProxyTrafficPage />
@@ -252,9 +254,13 @@ export default function App() {
             ) : activeRoute === 'sandbox' ? (
               <SandboxPolicyPage />
             ) : activeRoute === 'target' ? (
+              <Suspense fallback={<div className="flex h-full w-full items-center justify-center text-ink-muted animate-pulse font-mono text-sm">⏳ Se încarcă modulul...</div>}>
               <TargetAnalyzerPage />
+            </Suspense>
             ) : activeRoute === 'chat' ? (
+              <Suspense fallback={<div className="flex h-full w-full items-center justify-center text-ink-muted animate-pulse font-mono text-sm">⏳ Se încarcă modulul...</div>}>
               <ChatAIPage />
+            </Suspense>
             ) : activeRoute === 'settings' ? (
               <SettingsPage
                 settings={settings}

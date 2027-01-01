@@ -4,6 +4,7 @@ import { ActivityFeed } from '@/src/components/ActivityFeed';
 import { CoverageGraph } from '@/src/components/CoverageGraph';
 import { KpiCardSkeleton } from '@/src/components/Skeleton';
 import { MOCK_ACTIVITY_EVENTS } from '@/src/lib/mock-data';
+import { fetchActivityEvents } from '@/src/lib/api';
 import { simulateNetworkDelay } from '@/src/lib/utils';
 import type { RouteId, SystemTelemetry } from '@/src/types/navigation';
 

@@ -52,7 +52,7 @@ export function ChatAIPage() {
             ...messages.map(m => ({ role: m.role, content: m.content })),
             { role: 'user', content: input.trim() },
           ],
-          options: { num_predict: 500, temperature: 0.7 },
+          stream: false, options: { num_predict: 500, temperature: 0.7 },
         }),
       });
       

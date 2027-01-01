@@ -14,6 +14,7 @@ import {
 import { WorkerLogList } from '@/src/components/WorkerLogList';
 import { ErrorBoundary } from '@/src/components/ui/ErrorBoundary';
 import { useRealtimeStream } from '@/src/hooks/useRealtimeStream';
+import { fetchTasks } from '@/src/lib/api';
 import { MOCK_EXECUTION_TASKS } from '@/src/lib/mock-data';
 import type {
   CommandProtocol,
